@@ -76,13 +76,17 @@ class _AuctionsScreenState extends ConsumerState<AuctionsScreen> {
     final textTheme = Theme.of(context).textTheme;
     final filter = ref.watch(auctionFilterProvider);
     final auctionsAsync = ref.watch(filteredAuctionsProvider);
-    final catalog = ref.watch(auctionsProvider).valueOrNull ?? const <Auction>[];
+    final catalog =
+        ref.watch(auctionsProvider).valueOrNull ?? const <Auction>[];
     final categoryOptions = <String, String>{
       for (final category in AuctionCategory.values)
         if (category != AuctionCategory.all) category.name: category.label,
     };
     for (final auction in catalog) {
-      categoryOptions.putIfAbsent(auction.categoryKey, () => auction.categoryLabel);
+      categoryOptions.putIfAbsent(
+        auction.categoryKey,
+        () => auction.categoryLabel,
+      );
     }
 
     return Scaffold(
@@ -308,18 +312,29 @@ class _AuctionsScreenState extends ConsumerState<AuctionsScreen> {
                                       label: 'All Prizes',
                                       selected: filter.category == 'all',
                                       useCobalt: true,
-                                      onTap: () => ref
-                                          .read(auctionFilterProvider.notifier)
-                                          .state = filter.copyWith(category: 'all'),
+                                      onTap: () =>
+                                          ref
+                                              .read(
+                                                auctionFilterProvider.notifier,
+                                              )
+                                              .state = filter.copyWith(
+                                            category: 'all',
+                                          ),
                                     ),
                                     ...categoryOptions.entries.map((entry) {
                                       return _EditorialPill(
                                         label: entry.value,
                                         selected: filter.category == entry.key,
                                         useCobalt: true,
-                                        onTap: () => ref
-                                            .read(auctionFilterProvider.notifier)
-                                            .state = filter.copyWith(category: entry.key),
+                                        onTap: () =>
+                                            ref
+                                                .read(
+                                                  auctionFilterProvider
+                                                      .notifier,
+                                                )
+                                                .state = filter.copyWith(
+                                              category: entry.key,
+                                            ),
                                       );
                                     }),
                                   ],

@@ -232,6 +232,7 @@ export class AdminAuctionsService {
       })
       .returning();
     if (status === 'queued') await this.lifecycle.promoteSuperBidQueue();
+    await this.lifecycle.afterLotChanged(row.id);
     return toAdminAuctionDto(await this.get(row.id));
   }
 
@@ -281,9 +282,14 @@ export class AdminAuctionsService {
       superRunMinutes: input.superRunMinutes,
     };
     if (current.status === 'upcoming' && input.opensAt && input.opensAt <= new Date()) changes.status = 'live';
-    if (current.status === 'live' && input.closesAt) changes.closingSoonNotifiedAt = null;
+    if (current.status === 'live' && input.closesAt) {
+      changes.closingSoonNotifiedAt = null;
+      // A new closing time restarts the reminders from the stage it is in.
+      if (input.closesAt.getTime() !== current.closesAt.getTime()) changes.reminderStage = null;
+    }
     const set = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
     if (Object.keys(set).length) await this.db.update(auctions).set(set).where(eq(auctions.id, id));
+    if (input.opensAt || input.closesAt) await this.lifecycle.afterLotChanged(id);
     return toAdminAuctionDto(await this.get(id));
   }
 
@@ -319,6 +325,7 @@ export class AdminAuctionsService {
       .set({ status, queuePosition, superRunMinutes: current.isSuperBid ? superRunMinutes : null })
       .where(eq(auctions.id, id));
     if (status === 'queued') await this.lifecycle.promoteSuperBidQueue();
+    await this.lifecycle.afterLotChanged(id);
     return toAdminAuctionDto(await this.get(id));
   }
 
@@ -393,14 +400,17 @@ export class AdminAuctionsService {
           preFlashClosesAt: current.isAdminFlash ? current.preFlashClosesAt : current.closesAt,
           closesAt: new Date(Date.now() + minutes * 60000),
           closingSoonNotifiedAt: null,
+          reminderStage: null,
         }
       : {
           isAdminFlash: false,
           flashMinutes: null,
           preFlashClosesAt: null,
           closesAt: current.preFlashClosesAt ?? current.closesAt,
+          reminderStage: null,
         };
     await this.db.update(auctions).set(set).where(eq(auctions.id, id));
+    await this.lifecycle.afterLotChanged(id);
     return toAdminAuctionDto(await this.get(id));
   }
 

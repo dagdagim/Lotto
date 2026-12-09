@@ -1,11 +1,11 @@
 {
-    "name": "nati_lotto",
-    "short_name": "nati_lotto",
+    "name": "Nati Lotto",
+    "short_name": "Nati Lotto",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#17150F",
+    "theme_color": "#17150F",
+    "description": "Lowest-unique-bid auctions for Ethiopia.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

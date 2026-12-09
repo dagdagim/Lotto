@@ -12,6 +12,7 @@ import {
   paymentIntentBids,
   paymentIntents,
   tickets,
+  users,
   type PaymentIntentRow,
 } from '../db/schema.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
@@ -371,9 +372,11 @@ export class BiddingService {
           userId: bidEntries.userId,
           status: bidEntries.status,
           ticketReference: tickets.reference,
+          notifyBidStatus: users.notifyBidStatus,
         })
         .from(bidEntries)
         .innerJoin(tickets, eq(tickets.id, bidEntries.ticketId))
+        .innerJoin(users, eq(users.id, bidEntries.userId))
         .where(and(eq(bidEntries.auctionId, auction.id), inArray(bidEntries.amount, bidAmounts)));
       const mine = sameAmount.find((bid) => bid.userId === intent.userId);
       if (mine) {
@@ -464,14 +467,17 @@ export class BiddingService {
           auctionId: auction.id,
           ticketReference: bid.ticketReference,
         })),
-        ...flipped.map((bid) => ({
-          userId: bid.userId,
-          type: 'bid_status_changed' as const,
-          title: `Bid Status Changed: ${canonicalAmount(bid.amount)} ETB`,
-          body: `Another participant matched ${canonicalAmount(bid.amount)} ETB on ${auction.title}. Ticket ${bid.ticketReference} is now DUPLICATE.`,
-          auctionId: auction.id,
-          ticketReference: bid.ticketReference,
-        })),
+        // Players whose unique number was just matched (Bid Status Alerts on).
+        ...flipped
+          .filter((bid) => bid.notifyBidStatus)
+          .map((bid) => ({
+            userId: bid.userId,
+            type: 'bid_status_changed' as const,
+            title: `${canonicalAmount(bid.amount)} ETB is no longer unique`,
+            body: `Another player also picked ${canonicalAmount(bid.amount)} ETB on ${auction.title}, so ticket ${bid.ticketReference} can't win now. Pick another number before the prize closes.`,
+            auctionId: auction.id,
+            ticketReference: bid.ticketReference,
+          })),
       ];
       await this.notifications.notify(notes, tx);
 

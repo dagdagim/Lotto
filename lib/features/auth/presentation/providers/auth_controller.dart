@@ -225,33 +225,6 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<bool> enterDemoAccount() async {
-    state = state.copyWith(isBusy: true, clearFailure: true);
-    try {
-      final restored =
-          await _repo.restoreSession() ??
-          await _repo.signInWithEmail(
-            email: 'dawit.tadesse@example.et',
-            password: 'DemoUser123',
-          );
-      final prefs = ref.read(sharedPreferencesProvider);
-      await prefs.setBool(_demoSignedInKey, true);
-      await prefs.setBool(_onboardingKey, true);
-      state = state.copyWith(
-        isBusy: false,
-        hasCompletedOnboarding: true,
-        user: restored,
-      );
-      return true;
-    } on AppFailure catch (e) {
-      state = state.copyWith(isBusy: false, failure: e);
-      return false;
-    } catch (_) {
-      state = state.copyWith(isBusy: false, failure: const UnexpectedFailure());
-      return false;
-    }
-  }
-
   Future<bool> sendPasswordReset(String email) async {
     state = state.copyWith(isBusy: true, clearFailure: true);
     try {
@@ -285,8 +258,13 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(clearFailure: true);
   }
 
+  /// Stops pushes to this phone while the session token still works.
+  Future<void> _detachPush() =>
+      ref.read(pushServiceProvider).detach(ref.read(apiClientProvider));
+
   Future<void> signOut() async {
     state = state.copyWith(isBusy: true, clearFailure: true);
+    await _detachPush();
     await _repo.signOut();
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setBool(_demoSignedInKey, false);
@@ -295,6 +273,7 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> deleteAccount() async {
     state = state.copyWith(isBusy: true, clearFailure: true);
+    await _detachPush();
     await _repo.deleteAccount();
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setBool(_demoSignedInKey, false);

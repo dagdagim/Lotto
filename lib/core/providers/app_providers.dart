@@ -17,6 +17,7 @@ import '../network/api_client.dart';
 import '../network/api_repositories.dart';
 import '../network/token_store.dart';
 import '../network/supabase_gateway.dart';
+import '../push/push_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
@@ -51,6 +52,11 @@ final useRemoteApiProvider = Provider<bool>((ref) {
   final config = ref.watch(appConfigProvider);
   return !config.useDemoData && config.hasRemoteApi;
 });
+
+/// Phone push notifications; overridden in main() once Firebase is initialised.
+final pushServiceProvider = Provider<PushService>(
+  (ref) => PushService.disabled(),
+);
 
 final supabaseGatewayProvider = Provider<SupabaseGateway>((ref) {
   final config = ref.watch(appConfigProvider);

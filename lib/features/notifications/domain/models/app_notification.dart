@@ -7,7 +7,8 @@ enum AppNotificationType {
   auctionClosingSoon,
   resultsAvailable,
   winnerAnnounced,
-  deliveryUpdate;
+  deliveryUpdate,
+  newAuction;
 
   String get label => switch (this) {
     AppNotificationType.paymentSuccess => 'Payment Verified',
@@ -17,6 +18,7 @@ enum AppNotificationType {
     AppNotificationType.resultsAvailable => 'Results Ready',
     AppNotificationType.winnerAnnounced => 'Winner Official',
     AppNotificationType.deliveryUpdate => 'Delivery Update',
+    AppNotificationType.newAuction => 'New Prize',
   };
 }
 

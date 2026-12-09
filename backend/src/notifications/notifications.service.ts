@@ -5,6 +5,7 @@ import { newId } from '../common/ids.js';
 import { toNotificationDto } from '../common/dto.js';
 import type { Database, Tx } from '../db/database.js';
 import { deviceTokens, notifications, users } from '../db/schema.js';
+import { PushDispatcher } from './push-dispatcher.js';
 
 export type NewNotification = {
   userId: string;
@@ -17,13 +18,17 @@ export type NewNotification = {
 
 @Injectable()
 export class NotificationsService {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly push: PushDispatcher,
+  ) {}
 
   /** Inserts in-app notifications; pass `tx` to write inside a transaction. */
   async notify(items: NewNotification[], tx: Database | Tx = this.db): Promise<void> {
     if (items.length === 0) return;
     await tx.insert(notifications).values(items.map((n) => ({ id: newId('ntf'), ...n })));
-    // Push delivery (FCM) hooks in here once device tokens are registered with a sender.
+    // Phone pushes go out after the caller's transaction commits; see PushDispatcher.
+    this.push.markPending();
   }
 
   async listForUser(userId: string) {
@@ -49,6 +54,12 @@ export class NotificationsService {
   async markAllRead(userId: string) {
     await this.db.update(notifications).set({ isRead: true }).where(eq(notifications.userId, userId));
     return { read: true };
+  }
+
+  /** Forgets a device (sign-out), only if it belongs to this user. */
+  async unregisterDevice(userId: string, token: string) {
+    await this.db.delete(deviceTokens).where(and(eq(deviceTokens.token, token), eq(deviceTokens.userId, userId)));
+    return { unregistered: true };
   }
 
   async registerDevice(userId: string, token: string, platform: string) {

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/auction_rules.dart';
-import '../../../../core/providers/app_providers.dart';
 import '../../../../core/theme/nati_colors.dart';
 import '../../../../core/theme/nati_spacing.dart';
 import '../../../../core/utils/etb_formatter.dart';
@@ -108,21 +106,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
-  Future<void> _handleDemoLogin() async {
-    final ok = await ref
-        .read(authControllerProvider.notifier)
-        .enterDemoAccount();
-    if (ok && mounted) {
-      context.go('/home');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.natiColors;
     final textTheme = Theme.of(context).textTheme;
     final authState = ref.watch(authControllerProvider);
-    final config = ref.watch(appConfigProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -404,17 +392,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         isLoading: authState.isBusy,
                         onPressed: _handleGoogleSignIn,
                       ),
-                      // Debug builds keep the shortcut against the dev server too
-                      // (the seeded Dawit account).
-                      if (config.useDemoData || kDebugMode) ...[
-                        const SizedBox(height: NatiSpacing.sm),
-                        NatiButton(
-                          label: 'Quick Demo Preview (Dawit Tadesse)',
-                          icon: LucideIcons.flaskConical,
-                          variant: NatiButtonVariant.ghost,
-                          onPressed: authState.isBusy ? null : _handleDemoLogin,
-                        ),
-                      ],
                       const SizedBox(height: NatiSpacing.lg),
                       Text(
                         '18+ in Ethiopia. Entry price is shown on each prize; outcomes are never guaranteed.',

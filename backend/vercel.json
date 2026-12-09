@@ -4,9 +4,24 @@
   "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "public",
-  "regions": ["fra1"],
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "regions": [
+    "fra1"
+  ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
   "functions": {
-    "api/index.js": { "maxDuration": 30 }
-  }
+    "api/index.js": {
+      "maxDuration": 30
+    }
+  },
+  "crons": [
+    {
+      "path": "/v1/internal/lifecycle/cron",
+      "schedule": "0 4 * * *"
+    }
+  ]
 }

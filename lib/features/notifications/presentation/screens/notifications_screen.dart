@@ -24,6 +24,7 @@ class NotificationsScreen extends ConsumerWidget {
     AppNotificationType.resultsAvailable => LucideIcons.fileCheck,
     AppNotificationType.winnerAnnounced => LucideIcons.trophy,
     AppNotificationType.deliveryUpdate => LucideIcons.truck,
+    AppNotificationType.newAuction => LucideIcons.gift,
   };
 
   NatiBadgeTone _toneFor(AppNotificationType type) => switch (type) {
@@ -34,6 +35,7 @@ class NotificationsScreen extends ConsumerWidget {
     AppNotificationType.resultsAvailable => NatiBadgeTone.cobalt,
     AppNotificationType.winnerAnnounced => NatiBadgeTone.warning,
     AppNotificationType.deliveryUpdate => NatiBadgeTone.neutral,
+    AppNotificationType.newAuction => NatiBadgeTone.success,
   };
 
   @override

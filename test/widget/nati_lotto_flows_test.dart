@@ -132,9 +132,20 @@ void main() {
       await tester.tap(find.text('Get Started'));
       await tester.pumpAndSettle();
 
-      // Auth screen -> Quick Demo Preview.
+      // Auth screen -> email sign-in (demo repository accepts any 8+ char password).
       expect(find.text('Welcome to Nati Lotto'), findsOneWidget);
-      await tester.tap(find.text('Quick Demo Preview (Dawit Tadesse)'));
+      await tester.tap(find.text('Email'));
+      await tester.pumpAndSettle();
+      // "Get Started" opens the form in create-account mode.
+      final toSignIn = find.text('Already have an account? Sign In');
+      await tester.ensureVisible(toSignIn);
+      await tester.tap(toSignIn);
+      await tester.pumpAndSettle();
+      final fields = find.byType(EditableText);
+      await tester.enterText(fields.at(0), 'dawit.tadesse@example.et');
+      await tester.enterText(fields.at(1), 'DemoUser123');
+      await tester.ensureVisible(find.text('Sign In'));
+      await tester.tap(find.text('Sign In'));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       // Home -> Super Bid above Live right now -> Flash above My bids -> Detail.

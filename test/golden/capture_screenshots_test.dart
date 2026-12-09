@@ -177,7 +177,19 @@ void main() {
     await _captureScreen(tester, authBoundary, '02_auth.png');
 
     // 2. Home, Auctions, Detail, Checkout, Bid Success, My Bids, Winners
-    await tester.tap(find.text('Quick Demo Preview (Dawit Tadesse)'));
+    // Email sign-in (demo repository accepts any 8+ char password).
+    await tester.tap(find.text('Email'));
+    await tester.pumpAndSettle();
+    // "Get Started" opens the form in create-account mode.
+    final toSignIn = find.text('Already have an account? Sign In');
+    await tester.ensureVisible(toSignIn);
+    await tester.tap(toSignIn);
+    await tester.pumpAndSettle();
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.at(0), 'dawit.tadesse@example.et');
+    await tester.enterText(fields.at(1), 'DemoUser123');
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     await _precacheProductImages(tester, authBoundary);
     await _captureScreen(tester, authBoundary, '03_home.png');

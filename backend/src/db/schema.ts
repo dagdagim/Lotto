@@ -10,6 +10,7 @@ import {
   pgSequence,
   pgTable,
   serial,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -65,6 +66,7 @@ export const notificationType = pgEnum('notification_type', [
   'results_available',
   'winner_announced',
   'delivery_update',
+  'new_auction',
 ]);
 export const supportCategory = pgEnum('support_category', [
   'payment_issue',
@@ -198,6 +200,10 @@ export const auctions = pgTable(
     participantsCount: integer('participants_count').notNull().default(0),
     winnerSummaryText: text('winner_summary_text'),
     closingSoonNotifiedAt: timestamp('closing_soon_notified_at', { withTimezone: true }),
+    /** When members were told about this lot (new-prize notification); null until published. */
+    announcedAt: timestamp('announced_at', { withTimezone: true }),
+    /** Last closing reminder sent, as an index into REMINDER_STAGES (lifecycle/reminders.ts); null = none. */
+    reminderStage: smallint('reminder_stage'),
     settledAt: timestamp('settled_at', { withTimezone: true }),
     ...timestamps,
   },
@@ -344,8 +350,13 @@ export const notifications = pgTable(
     auctionId: text('auction_id'),
     ticketReference: text('ticket_reference'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Set when the push dispatcher claims the row; null = push still pending. */
+    pushedAt: timestamp('pushed_at', { withTimezone: true }),
   },
-  (t) => [index('notifications_user_idx').on(t.userId, t.createdAt)],
+  (t) => [
+    index('notifications_user_idx').on(t.userId, t.createdAt),
+    index('notifications_push_pending_idx').on(t.createdAt).where(sql`${t.pushedAt} is null`),
+  ],
 );
 
 export const supportTickets = pgTable(

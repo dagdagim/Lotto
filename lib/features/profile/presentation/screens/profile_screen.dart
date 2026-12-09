@@ -13,6 +13,7 @@ import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
 import '../../../auth/domain/models/user_profile.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../../core/push/push_gate.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -338,6 +339,7 @@ class ProfileScreen extends ConsumerWidget {
                           children: [
                             Text('Preferences', style: textTheme.titleLarge),
                             const SizedBox(height: NatiSpacing.xs),
+                            const PushPermissionTile(),
                             SwitchListTile.adaptive(
                               contentPadding: EdgeInsets.zero,
                               title: const Text('Dark Appearance'),
@@ -380,6 +382,9 @@ class ProfileScreen extends ConsumerWidget {
                             SwitchListTile.adaptive(
                               contentPadding: EdgeInsets.zero,
                               title: const Text('Auction Closing Reminders'),
+                              subtitle: const Text(
+                                '2 days, 1 day, 10 hours, 1 hour and 30 seconds before a prize closes',
+                              ),
                               value: prefs.closingSoonAlerts,
                               onChanged: (v) {
                                 ref

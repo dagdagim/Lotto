@@ -2,9 +2,19 @@
     <!-- Talks to the Nati Lotto API. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="nati_lotto"
+        android:label="Nati Lotto"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Push notifications (FCM): pop-up channel, status-bar icon and brand colour. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="nati_alerts" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_nati" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/nati_accent" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
