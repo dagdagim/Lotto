@@ -29,7 +29,16 @@ export class LifecycleService {
 
   @Interval('auction-lifecycle', 10_000)
   async tick(): Promise<void> {
-    if (this.running || process.env.DISABLE_SCHEDULER === 'true') return;
+    if (process.env.DISABLE_SCHEDULER === 'true') return;
+    await this.runOnce();
+  }
+
+  /**
+   * One lifecycle pass. Serverless hosts (no long-lived timer) call this from
+   * incoming requests instead; see serverless.ts.
+   */
+  async runOnce(): Promise<void> {
+    if (this.running) return;
     this.running = true;
     try {
       await this.openDueAuctions();

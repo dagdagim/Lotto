@@ -20,7 +20,8 @@ import { eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { diskStorage } from 'multer';
+import { diskStorage, memoryStorage } from 'multer';
+import { put } from '@vercel/blob';
 import type { z } from 'zod';
 import { AdminOnly } from '../auth/guards.js';
 import type { Principal } from '../auth/principal.js';
@@ -36,6 +37,13 @@ import * as s from './admin.schemas.js';
 import { AuditService } from './audit.service.js';
 
 type Admin = Extract<Principal, { kind: 'admin' }>;
+
+/** Read when this file is imported: env.js has already loaded .env by then. */
+const USE_BLOB = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+
+function productFileName(originalName: string): string {
+  return `${Date.now()}-${randomBytes(6).toString('hex')}${extname(originalName).toLowerCase() || '.jpg'}`;
+}
 
 // ---------------------------------------------------------------------------
 // Sign-in
@@ -193,28 +201,35 @@ export class AdminAuctionsController {
     await this.audit.log(me.id, 'auction.delete', 'auction', id);
   }
 
-  /** Product photo upload; returns a path served at /uploads/... */
+  /**
+   * Product photo upload. Returns a path served at /uploads/..., or with
+   * BLOB_READ_WRITE_TOKEN set (Vercel, no persistent disk) a Vercel Blob URL.
+   */
   @Post('uploads')
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 6 * 1024 * 1024 },
+      // Vercel functions reject request bodies over 4.5 MB.
+      limits: { fileSize: (USE_BLOB ? 4 : 6) * 1024 * 1024 },
       fileFilter: (_req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
-      storage: diskStorage({
-        destination: (_req, _file, cb) => {
-          const dir = join(process.cwd(), 'uploads', 'products');
-          mkdirSync(dir, { recursive: true });
-          cb(null, dir);
-        },
-        filename: (_req, file, cb) =>
-          cb(null, `${Date.now()}-${randomBytes(6).toString('hex')}${extname(file.originalname).toLowerCase() || '.jpg'}`),
-      }),
+      storage: USE_BLOB
+        ? memoryStorage()
+        : diskStorage({
+            destination: (_req, _file, cb) => {
+              const dir = join(process.cwd(), 'uploads', 'products');
+              mkdirSync(dir, { recursive: true });
+              cb(null, dir);
+            },
+            filename: (_req, file, cb) => cb(null, productFileName(file.originalname)),
+          }),
     }),
   )
   async upload(@CurrentUser() me: Admin, @UploadedFile() file: Express.Multer.File | undefined) {
     if (!file) {
-      throw appError(HttpStatus.BAD_REQUEST, 'INVALID_IMAGE', 'Upload a JPEG, PNG or WebP image up to 6 MB.');
+      throw appError(HttpStatus.BAD_REQUEST, 'INVALID_IMAGE', `Upload a JPEG, PNG or WebP image up to ${USE_BLOB ? 4 : 6} MB.`);
     }
-    const url = `/uploads/products/${file.filename}`;
+    const url = USE_BLOB
+      ? (await put(`products/${productFileName(file.originalname)}`, file.buffer, { access: 'public', contentType: file.mimetype })).url
+      : `/uploads/products/${file.filename}`;
     await this.audit.log(me.id, 'upload.image', 'upload', null, { url, size: file.size });
     return { url };
   }

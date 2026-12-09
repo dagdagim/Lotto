@@ -23,8 +23,11 @@ import { WinnersModule } from './winners/winners.module.js';
     DrizzleModule.forRootAsync({
       useFactory: async () => {
         const db = drizzle(process.env.DATABASE_URL!);
-        // Schema is current before the first request is served.
-        await migrate(db, { migrationsFolder: join(process.cwd(), 'drizzle') });
+        // Schema is current before the first request is served. Serverless
+        // hosts apply migrations as a release step instead (SKIP_MIGRATIONS=true).
+        if (process.env.SKIP_MIGRATIONS !== 'true') {
+          await migrate(db, { migrationsFolder: join(process.cwd(), 'drizzle') });
+        }
         return { db };
       },
     }),
