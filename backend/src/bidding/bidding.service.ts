@@ -1,0 +1,615 @@
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { PAYMENT_METHOD_LABELS, toBidDto, toReceiptDto, type BidJoinRow } from '../common/dto.js';
+import { appError, isUniqueViolation } from '../common/errors.js';
+import { newId } from '../common/ids.js';
+import { canonicalAmount, parseBidAmount, ticketPriceLabel } from '../common/money.js';
+import type { Database, Tx } from '../db/database.js';
+import {
+  auctions,
+  bidEntries,
+  paymentIntentBids,
+  paymentIntents,
+  tickets,
+  type PaymentIntentRow,
+} from '../db/schema.js';
+import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
+import { PaymentGateway, type SandboxOutcome } from './payment-gateway.js';
+
+export type CheckoutInput = {
+  auctionId: string;
+  bidAmount: string;
+  paymentMethod: PaymentIntentRow['method'];
+  idempotencyKey: string;
+  sandboxOutcome?: SandboxOutcome;
+};
+
+type IssueOutcome =
+  | { kind: 'issued'; result: CheckoutBatchResult }
+  | { kind: 'refunded_closed'; amountMinor: number }
+  | { kind: 'refunded_already_picked'; amountMinor: number; amount: string };
+
+/** One member, one lot, one use of each number. */
+function alreadyPickedError(amount: string, recoveryHint: string) {
+  return appError(
+    HttpStatus.CONFLICT,
+    'AMOUNT_ALREADY_PICKED',
+    `You already picked ${amount} ETB for this prize. Choose a different number.`,
+    { recoveryHint },
+  );
+}
+
+export type CheckoutResult = {
+  bid: ReturnType<typeof toBidDto>;
+  ticketReference: string;
+  receiptId: string;
+  paymentReference: string;
+  bidAmount: string;
+  status: string;
+  verifiedAt: Date;
+  idempotencyKey: string;
+};
+
+export type CheckoutBatchResult = {
+  bids: ReturnType<typeof toBidDto>[];
+  receiptId: string;
+  paymentReference: string;
+  totalPaidEtb: number;
+  verifiedAt: Date;
+  idempotencyKey: string;
+};
+
+@Injectable()
+export class BiddingService {
+  private readonly logger = new Logger(BiddingService.name);
+
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly gateway: PaymentGateway,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  // -------------------------------------------------------------------------
+  // Checkout: payment -> ticket -> bid
+  // -------------------------------------------------------------------------
+
+  async checkout(userId: string, input: CheckoutInput): Promise<CheckoutResult> {
+    const batch = await this.checkoutMany(userId, { ...input, bidAmounts: [input.bidAmount] });
+    const bid = batch.bids[0];
+    return {
+      bid,
+      ticketReference: bid.ticketReference,
+      receiptId: batch.receiptId,
+      paymentReference: batch.paymentReference,
+      bidAmount: bid.amount,
+      status: bid.status,
+      verifiedAt: batch.verifiedAt,
+      idempotencyKey: batch.idempotencyKey,
+    };
+  }
+
+  async checkoutMany(
+    userId: string,
+    input: Omit<CheckoutInput, 'bidAmount'> & { bidAmounts: string[] },
+  ): Promise<CheckoutBatchResult> {
+    if (input.bidAmounts.length < 1 || input.bidAmounts.length > 10) {
+      throw appError(HttpStatus.BAD_REQUEST, 'INVALID_TICKET_COUNT', 'Choose between 1 and 10 tickets.');
+    }
+    const bidAmounts: string[] = [];
+    for (const value of input.bidAmounts) {
+      const amount = parseBidAmount(value);
+      if (!amount) {
+        throw appError(HttpStatus.BAD_REQUEST, 'INVALID_BID_AMOUNT', 'Each bid must be from 0.01 to 99.99 ETB with two decimals.');
+      }
+      bidAmounts.push(canonicalAmount(amount));
+    }
+    if (new Set(bidAmounts).size !== bidAmounts.length) {
+      throw appError(HttpStatus.BAD_REQUEST, 'DUPLICATE_BID_AMOUNTS', 'Each ticket must use a different bid amount.');
+    }
+    const key = input.idempotencyKey?.trim();
+    if (!key || key.length > 200) {
+      throw appError(HttpStatus.BAD_REQUEST, 'IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header is required.');
+    }
+
+    let intent = await this.findIntent(userId, key);
+    if (intent) {
+      const savedAmounts = await this.bidAmountsForIntent(intent);
+      if (intent.auctionId !== input.auctionId || !this.sameAmounts(savedAmounts, bidAmounts)) {
+        throw appError(HttpStatus.CONFLICT, 'IDEMPOTENCY_KEY_REUSED', 'This idempotency key was used for a different ticket order.');
+      }
+      if (intent.status === 'refunded') {
+        throw appError(HttpStatus.CONFLICT, 'PAYMENT_REFUNDED', 'This payment was refunded; no ticket was issued.', {
+          recoveryHint: 'Start a new checkout to bid again.',
+        });
+      }
+      if (intent.status === 'reconciliation_pending') throw this.reconciliationError();
+    } else {
+      const priceMinor = await this.assertAcceptingBids(input.auctionId);
+      // Before any money moves. Rechecked under the lot's lock at issuance.
+      await this.assertNotPickedYet(userId, input.auctionId, bidAmounts);
+      intent = await this.createIntent(
+        userId,
+        key,
+        input.auctionId,
+        bidAmounts,
+        input.paymentMethod,
+        priceMinor * bidAmounts.length,
+      );
+      const savedAmounts = await this.bidAmountsForIntent(intent);
+      if (intent.auctionId !== input.auctionId || !this.sameAmounts(savedAmounts, bidAmounts)) {
+        throw appError(HttpStatus.CONFLICT, 'IDEMPOTENCY_KEY_REUSED', 'This idempotency key was used for a different ticket order.');
+      }
+    }
+
+    if (intent.status === 'awaiting_provider' || intent.status === 'failed') {
+      const charge = await this.gateway.charge(intent, input.sandboxOutcome);
+      if (charge.status === 'declined') {
+        await this.db
+          .update(paymentIntents)
+          .set({ status: 'failed', failureReason: charge.reason })
+          .where(eq(paymentIntents.id, intent.id));
+        throw appError(
+          HttpStatus.PAYMENT_REQUIRED,
+          'PROVIDER_DECLINED',
+          `${PAYMENT_METHOD_LABELS[intent.method]} did not confirm the ${ticketPriceLabel(intent.amountMinor)} payment request.`,
+          { recoveryHint: 'No ticket was issued and no charge occurred. Check your balance or try another method.' },
+        );
+      }
+      const status = charge.status === 'verified' ? 'verified' : 'reconciliation_pending';
+      [intent] = await this.db
+        .update(paymentIntents)
+        .set({ status, providerReference: charge.providerReference, verifiedAt: new Date(), failureReason: null })
+        .where(eq(paymentIntents.id, intent.id))
+        .returning();
+      if (status === 'reconciliation_pending') throw this.reconciliationError();
+    }
+
+    return this.issueOrFail(intent.id);
+  }
+
+  private sameAmounts(left: string[], right: string[]) {
+    return left.length === right.length && left.every((amount, index) => amount === right[index]);
+  }
+
+  private async bidAmountsForIntent(intent: PaymentIntentRow, db: Database | Tx = this.db): Promise<string[]> {
+    const rows = await db
+      .select({ amount: paymentIntentBids.bidAmount })
+      .from(paymentIntentBids)
+      .where(eq(paymentIntentBids.paymentIntentId, intent.id))
+      .orderBy(asc(paymentIntentBids.position));
+    return rows.length > 0 ? rows.map((row) => canonicalAmount(row.amount)) : [canonicalAmount(intent.bidAmount)];
+  }
+
+  /** Issues every ticket for a captured payment in one transaction. */
+  async issueOrFail(intentId: string): Promise<CheckoutBatchResult> {
+    let outcome: IssueOutcome;
+    try {
+      outcome = await this.issueTicketAndBid(intentId);
+    } catch (error) {
+      this.logger.error(`Ticket issuance failed for ${intentId}`, error as Error);
+      await this.db
+        .update(paymentIntents)
+        .set({ status: 'reconciliation_pending' })
+        .where(and(eq(paymentIntents.id, intentId), eq(paymentIntents.status, 'verified')));
+      throw this.reconciliationError();
+    }
+    if (outcome.kind === 'refunded_already_picked') {
+      throw alreadyPickedError(
+        outcome.amount,
+        `Your ${ticketPriceLabel(outcome.amountMinor)} payment for this ticket has been refunded.`,
+      );
+    }
+    if (outcome.kind === 'refunded_closed') {
+      throw appError(HttpStatus.CONFLICT, 'AUCTION_CLOSED', 'This auction closed before your ticket could be issued.', {
+        recoveryHint: `Your ${ticketPriceLabel(outcome.amountMinor)} payment has been refunded. Browse other live auctions on Nati Lotto.`,
+      });
+    }
+    return outcome.result;
+  }
+
+  private reconciliationError() {
+    return appError(
+      HttpStatus.CONFLICT,
+      'RECONCILIATION_PENDING',
+      'Payment confirmation reached the reconciliation queue while securing your ticket.',
+      {
+        recoveryHint: 'Tap Retry Verification using the same transaction — you will NOT be charged twice.',
+        needsReconciliation: true,
+      },
+    );
+  }
+
+  /** Returns the lot's ticket price, which this checkout will charge. */
+  private async assertAcceptingBids(auctionId: string): Promise<number> {
+    const [auction] = await this.db
+      .select({ status: auctions.status, closesAt: auctions.closesAt, ticketPriceMinor: auctions.ticketPriceMinor })
+      .from(auctions)
+      .where(eq(auctions.id, auctionId))
+      .limit(1);
+    if (!auction) throw appError(HttpStatus.NOT_FOUND, 'AUCTION_NOT_FOUND', 'Auction not found.');
+    if (auction.status !== 'live' || auction.closesAt <= new Date()) {
+      throw appError(HttpStatus.CONFLICT, 'AUCTION_CLOSED', 'This auction has closed and can no longer accept bids.', {
+        recoveryHint: 'Browse other live auctions on Nati Lotto.',
+      });
+    }
+    return auction.ticketPriceMinor;
+  }
+
+  /**
+   * Rejects a number this member already holds on this lot, or one they are
+   * paying for right now under another checkout.
+   */
+  private async assertNotPickedYet(userId: string, auctionId: string, amounts: string[]) {
+    const [bid] = await this.db
+      .select({ amount: bidEntries.amount })
+      .from(bidEntries)
+      .where(and(eq(bidEntries.userId, userId), eq(bidEntries.auctionId, auctionId), inArray(bidEntries.amount, amounts)))
+      .limit(1);
+    if (bid) throw alreadyPickedError(canonicalAmount(bid.amount), 'You were not charged.');
+
+    const pendingIntents = await this.db
+      .select({ id: paymentIntents.id, bidAmount: paymentIntents.bidAmount })
+      .from(paymentIntents)
+      .where(
+        and(
+          eq(paymentIntents.userId, userId),
+          eq(paymentIntents.auctionId, auctionId),
+          inArray(paymentIntents.status, ['awaiting_provider', 'verified', 'reconciliation_pending']),
+        ),
+      );
+    if (pendingIntents.length === 0) return;
+
+    const pendingAmounts = await this.db
+      .select({ paymentIntentId: paymentIntentBids.paymentIntentId, amount: paymentIntentBids.bidAmount })
+      .from(paymentIntentBids)
+      .where(inArray(paymentIntentBids.paymentIntentId, pendingIntents.map((intent) => intent.id)));
+    const requested = new Set(amounts);
+    const conflict = pendingAmounts.find((pending) => requested.has(canonicalAmount(pending.amount)));
+    if (conflict) throw alreadyPickedError(canonicalAmount(conflict.amount), 'You were not charged.');
+
+    const linkedIntents = new Set(pendingAmounts.map((pending) => pending.paymentIntentId));
+    const legacyConflict = pendingIntents.find(
+      (intent) => !linkedIntents.has(intent.id) && requested.has(canonicalAmount(intent.bidAmount)),
+    );
+    if (legacyConflict) throw alreadyPickedError(canonicalAmount(legacyConflict.bidAmount), 'You were not charged.');
+  }
+
+  private findIntent(userId: string, key: string) {
+    return this.db
+      .select()
+      .from(paymentIntents)
+      .where(and(eq(paymentIntents.userId, userId), eq(paymentIntents.idempotencyKey, key)))
+      .limit(1)
+      .then((r) => r[0]);
+  }
+
+  private async createIntent(
+    userId: string,
+    key: string,
+    auctionId: string,
+    amounts: string[],
+    method: PaymentIntentRow['method'],
+    priceMinor: number,
+  ): Promise<PaymentIntentRow> {
+    const [{ n }] = await this.db.execute<{ n: string }>(sql`select nextval('receipt_ref_seq') as n`).then((r) => r.rows);
+    try {
+      return await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(paymentIntents)
+          .values({
+            id: newId('pay'),
+            userId,
+            auctionId,
+            idempotencyKey: key,
+            method,
+            amountMinor: priceMinor,
+            bidAmount: amounts[0],
+            receiptId: `RCP-${new Date().getFullYear()}-${n}`,
+          })
+          .returning();
+        await tx.insert(paymentIntentBids).values(
+          amounts.map((bidAmount, position) => ({
+            paymentIntentId: row.id,
+            position,
+            bidAmount,
+          })),
+        );
+        return row;
+      });
+    } catch (error) {
+      // A concurrent request with the same key won the insert: continue with its intent.
+      if (isUniqueViolation(error)) {
+        const existing = await this.findIntent(userId, key);
+        if (existing) return existing;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * One transaction, with the auction row locked so bids on the same lot are
+   * counted one at a time: issue every ticket, record each bid, and turn any
+   * CURRENTLY_UNIQUE bids with matching amounts into DUPLICATE.
+   */
+  private issueTicketAndBid(intentId: string): Promise<IssueOutcome> {
+    return this.db.transaction(async (tx) => {
+      const [intent] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, intentId)).for('update');
+      const [auction] = await tx.select().from(auctions).where(eq(auctions.id, intent.auctionId)).for('update');
+
+      const existing = await tx.select({ id: tickets.id }).from(tickets).where(eq(tickets.paymentIntentId, intent.id));
+      if (existing.length > 0) {
+        return { kind: 'issued', result: await this.resultFor(tx, intent) } as const;
+      }
+
+      const bidAmounts = await this.bidAmountsForIntent(intent, tx);
+      const now = new Date();
+      if (auction.status !== 'live' || auction.closesAt <= now) {
+        await tx
+          .update(paymentIntents)
+          .set({ status: 'refunded', refundedAt: now, failureReason: 'Auction closed before ticket issuance' })
+          .where(eq(paymentIntents.id, intent.id));
+        await this.notifications.notify(
+          [
+            {
+              userId: intent.userId,
+              type: 'payment_success',
+              title: `${ticketPriceLabel(intent.amountMinor)} Refunded`,
+              body: `${auction.title} closed before your tickets could be issued. Receipt ${intent.receiptId} has been refunded.`,
+              auctionId: auction.id,
+            },
+          ],
+          tx,
+        );
+        return { kind: 'refunded_closed', amountMinor: intent.amountMinor } as const;
+      }
+
+      const sameAmount = await tx
+        .select({
+          id: bidEntries.id,
+          amount: bidEntries.amount,
+          userId: bidEntries.userId,
+          status: bidEntries.status,
+          ticketReference: tickets.reference,
+        })
+        .from(bidEntries)
+        .innerJoin(tickets, eq(tickets.id, bidEntries.ticketId))
+        .where(and(eq(bidEntries.auctionId, auction.id), inArray(bidEntries.amount, bidAmounts)));
+      const mine = sameAmount.find((bid) => bid.userId === intent.userId);
+      if (mine) {
+        const amount = canonicalAmount(mine.amount);
+        await tx
+          .update(paymentIntents)
+          .set({ status: 'refunded', refundedAt: now, failureReason: `Number ${amount} already picked on this lot` })
+          .where(eq(paymentIntents.id, intent.id));
+        await this.notifications.notify(
+          [
+            {
+              userId: intent.userId,
+              type: 'payment_success',
+              title: `${ticketPriceLabel(intent.amountMinor)} Refunded`,
+              body: `You already picked ${amount} ETB for ${auction.title}. The full ${ticketPriceLabel(intent.amountMinor)} order was refunded.`,
+              auctionId: auction.id,
+            },
+          ],
+          tx,
+        );
+        return { kind: 'refunded_already_picked', amountMinor: intent.amountMinor, amount } as const;
+      }
+
+      const flipped = sameAmount.filter((b) => b.status === 'currently_unique');
+      if (flipped.length > 0) {
+        await tx
+          .update(bidEntries)
+          .set({ status: 'duplicate', wasPreviouslyUnique: true, statusUpdatedAt: now })
+          .where(inArray(bidEntries.id, flipped.map((b) => b.id)));
+      }
+
+      const [prior] = await tx
+        .select({ id: bidEntries.id })
+        .from(bidEntries)
+        .where(and(eq(bidEntries.auctionId, auction.id), eq(bidEntries.userId, intent.userId)))
+        .limit(1);
+
+      const newBids: { amount: string; status: 'currently_unique' | 'duplicate'; ticketReference: string }[] = [];
+      for (const amount of bidAmounts) {
+        const [{ n }] = await tx.execute<{ n: string }>(sql`select nextval('ticket_ref_seq') as n`).then((r) => r.rows);
+        const ticketReference = `NL-TKT-${n}`;
+        const ticketId = newId('tkt');
+        const status = sameAmount.some((bid) => canonicalAmount(bid.amount) === amount) ? 'duplicate' : 'currently_unique';
+        await tx.insert(tickets).values({
+          id: ticketId,
+          reference: ticketReference,
+          userId: intent.userId,
+          auctionId: auction.id,
+          paymentIntentId: intent.id,
+        });
+        await tx.insert(bidEntries).values({
+          id: newId('bid'),
+          ticketId,
+          userId: intent.userId,
+          auctionId: auction.id,
+          amount,
+          status,
+          createdAt: now,
+        });
+        newBids.push({ amount, status, ticketReference });
+      }
+
+      await tx
+        .update(auctions)
+        .set({
+          ticketsIssued: sql`${auctions.ticketsIssued} + ${bidAmounts.length}`,
+          participantsCount: sql`${auctions.participantsCount} + ${prior ? 0 : 1}`,
+        })
+        .where(eq(auctions.id, auction.id));
+
+      if (intent.status !== 'verified') {
+        await tx.update(paymentIntents).set({ status: 'verified' }).where(eq(paymentIntents.id, intent.id));
+      }
+
+      const notes: NewNotification[] = [
+        {
+          userId: intent.userId,
+          type: 'payment_success',
+          title: `${ticketPriceLabel(intent.amountMinor)} Payment Verified`,
+          body: `Receipt ${intent.receiptId} via ${PAYMENT_METHOD_LABELS[intent.method]} confirmed. ${bidAmounts.length} tickets issued for ${auction.title}.`,
+          auctionId: auction.id,
+        },
+        ...newBids.map((bid) => ({
+          userId: intent.userId,
+          type: 'bid_accepted' as const,
+          title: `Bid Accepted: ${bid.amount} ETB`,
+          body: `Ticket ${bid.ticketReference} is ${bid.status === 'currently_unique' ? 'CURRENTLY UNIQUE' : 'DUPLICATE'}. Status may change until the auction closes.`,
+          auctionId: auction.id,
+          ticketReference: bid.ticketReference,
+        })),
+        ...flipped.map((bid) => ({
+          userId: bid.userId,
+          type: 'bid_status_changed' as const,
+          title: `Bid Status Changed: ${canonicalAmount(bid.amount)} ETB`,
+          body: `Another participant matched ${canonicalAmount(bid.amount)} ETB on ${auction.title}. Ticket ${bid.ticketReference} is now DUPLICATE.`,
+          auctionId: auction.id,
+          ticketReference: bid.ticketReference,
+        })),
+      ];
+      await this.notifications.notify(notes, tx);
+
+      const [fresh] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, intent.id));
+      return { kind: 'issued', result: await this.resultFor(tx, fresh) } as const;
+    });
+  }
+
+  private async resultFor(tx: Database | Tx, intent: PaymentIntentRow): Promise<CheckoutBatchResult> {
+    const rows = await this.bidQuery(tx)
+      .where(eq(tickets.paymentIntentId, intent.id))
+      .orderBy(asc(tickets.reference));
+    const bids = rows.map(toBidDto);
+    return {
+      bids,
+      receiptId: intent.receiptId,
+      paymentReference: intent.providerReference ?? '',
+      totalPaidEtb: intent.amountMinor / 100,
+      verifiedAt: intent.verifiedAt ?? rows[0].bid.createdAt,
+      idempotencyKey: intent.idempotencyKey,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Reads
+  // -------------------------------------------------------------------------
+
+  bidQuery(db: Database | Tx = this.db) {
+    return db
+      .select({
+        bid: bidEntries,
+        ticketReference: tickets.reference,
+        receiptId: paymentIntents.receiptId,
+        method: paymentIntents.method,
+        paidMinor: auctions.ticketPriceMinor,
+        auction: {
+          id: auctions.id,
+          title: auctions.title,
+          images: auctions.images,
+          closesAt: auctions.closesAt,
+        },
+      })
+      .from(bidEntries)
+      .innerJoin(tickets, eq(tickets.id, bidEntries.ticketId))
+      .innerJoin(paymentIntents, eq(paymentIntents.id, tickets.paymentIntentId))
+      .innerJoin(auctions, eq(auctions.id, bidEntries.auctionId))
+      .$dynamic();
+  }
+
+  async myBids(userId: string) {
+    const rows: BidJoinRow[] = await this.bidQuery()
+      .where(eq(bidEntries.userId, userId))
+      .orderBy(desc(bidEntries.createdAt))
+      .limit(200);
+    return rows.map(toBidDto);
+  }
+
+  async myReceipts(userId: string) {
+    const rows = await this.db
+      .select({
+        p: paymentIntents,
+        auctionTitle: auctions.title,
+        ticketReferences: sql<string[]>`coalesce(
+          (select array_agg(t.reference order by t.reference) from tickets t where t.payment_intent_id = ${paymentIntents.id}),
+          array[]::text[]
+        )`,
+      })
+      .from(paymentIntents)
+      .innerJoin(auctions, eq(auctions.id, paymentIntents.auctionId))
+      .where(
+        and(
+          eq(paymentIntents.userId, userId),
+          inArray(paymentIntents.status, ['verified', 'reconciliation_pending', 'refunded']),
+        ),
+      )
+      .orderBy(desc(paymentIntents.createdAt))
+      .limit(200);
+    return rows.map((r) => toReceiptDto(r.p, r.auctionTitle, r.ticketReferences));
+  }
+
+  // -------------------------------------------------------------------------
+  // Provider webhooks and admin recovery
+  // -------------------------------------------------------------------------
+
+  async handleProviderConfirmation(intentId: string, succeeded: boolean, providerReference?: string) {
+    const [intent] = await this.db.select().from(paymentIntents).where(eq(paymentIntents.id, intentId)).limit(1);
+    if (!intent) throw appError(HttpStatus.NOT_FOUND, 'PAYMENT_NOT_FOUND', 'Payment intent not found.');
+    if (!succeeded) {
+      if (intent.status === 'awaiting_provider') {
+        await this.db.update(paymentIntents).set({ status: 'failed', failureReason: 'Provider reported failure' }).where(eq(paymentIntents.id, intentId));
+      }
+      return { received: true };
+    }
+    if (intent.status === 'awaiting_provider' || intent.status === 'failed') {
+      await this.db
+        .update(paymentIntents)
+        .set({ status: 'verified', providerReference: providerReference ?? intent.providerReference, verifiedAt: new Date() })
+        .where(eq(paymentIntents.id, intentId));
+    }
+    if (intent.status !== 'refunded') {
+      await this.issueOrFail(intentId).catch((e) => this.logger.warn(`Webhook issuance for ${intentId}: ${e.message}`));
+    }
+    return { received: true };
+  }
+
+  /** Admin: retry issuance for a captured payment stuck in reconciliation. */
+  retryIssuance(intentId: string) {
+    return this.issueOrFail(intentId);
+  }
+
+  /** Admin: refund a payment that has no ticket. */
+  async refund(intentId: string, reason: string) {
+    return this.db.transaction(async (tx) => {
+      const [intent] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, intentId)).for('update');
+      if (!intent) throw appError(HttpStatus.NOT_FOUND, 'PAYMENT_NOT_FOUND', 'Payment intent not found.');
+      const [ticket] = await tx.select({ id: tickets.id }).from(tickets).where(eq(tickets.paymentIntentId, intentId));
+      if (ticket) {
+        throw appError(HttpStatus.CONFLICT, 'TICKET_ALREADY_ISSUED', 'A ticket was issued for this payment; cancel the auction to refund it.');
+      }
+      if (intent.status === 'refunded') return intent;
+      const [updated] = await tx
+        .update(paymentIntents)
+        .set({ status: 'refunded', refundedAt: new Date(), failureReason: reason })
+        .where(eq(paymentIntents.id, intentId))
+        .returning();
+      await this.notifications.notify(
+        [
+          {
+            userId: intent.userId,
+            type: 'payment_success',
+            title: `${ticketPriceLabel(intent.amountMinor)} Refunded`,
+            body: `Receipt ${intent.receiptId} was refunded. ${reason}`,
+            auctionId: intent.auctionId,
+          },
+        ],
+        tx,
+      );
+      return updated;
+    });
+  }
+}

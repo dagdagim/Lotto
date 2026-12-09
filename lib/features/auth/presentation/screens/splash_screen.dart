@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/nati_colors.dart';
+import '../../../../core/theme/nati_spacing.dart';
+import '../../../../core/widgets/nati_brand_mark.dart';
+import '../providers/auth_controller.dart';
+
+class SplashScreen extends ConsumerStatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<double> _scale;
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _opacity = CurvedAnimation(
+      parent: _controller,
+      curve: NatiMotion.enterCurve,
+    );
+    _scale = Tween<double>(begin: 0.94, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: NatiMotion.enterCurve),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
+  }
+
+  Future<void> _initialize() async {
+    final reducedMotion = NatiMotion.isReducedMotion(context);
+    if (reducedMotion) {
+      _controller.value = 1.0;
+    } else {
+      _controller.forward();
+    }
+
+    await ref.read(authControllerProvider.notifier).bootstrap();
+    if (!reducedMotion) {
+      await Future<void>.delayed(const Duration(milliseconds: 550));
+    }
+
+    if (!mounted || _navigated) return;
+    _navigated = true;
+
+    final auth = ref.read(authControllerProvider);
+    if (auth.isAuthenticated) {
+      context.go(
+        auth.user!.needsProfileCompletion ? '/auth/complete-profile' : '/home',
+      );
+    } else if (!auth.hasCompletedOnboarding) {
+      context.go('/onboarding');
+    } else {
+      context.go('/auth');
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.natiColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      backgroundColor: colors.inkDark,
+      body: SafeArea(
+        child: Center(
+          child: FadeTransition(
+            opacity: _opacity,
+            child: ScaleTransition(
+              scale: _scale,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const NatiBrandMark(size: 76),
+                  const SizedBox(height: NatiSpacing.md),
+                  Text(
+                    'Nati Lotto',
+                    style: textTheme.displayLarge?.copyWith(
+                      color: colors.onInkDark,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Lowest Unique Bid Auctions',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.onInkDark.withValues(alpha: 0.72),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

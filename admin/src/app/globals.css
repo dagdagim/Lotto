@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/* Nati Lotto admin — same paper / ink / vermilion / brass system as the app. */
+@theme {
+  --color-paper: #f4f1ea;
+  --color-surface: #fcfbf7;
+  --color-muted: #ece7dc;
+  --color-ink: #17150f;
+  --color-ink-2: #26221a;
+  --color-on-ink: #f6f2ea;
+  --color-fg: #17150f;
+  --color-fg-2: #555047;
+  --color-fg-3: #6e685d;
+  --color-line: #e3ddd0;
+  --color-line-strong: #cdc5b4;
+  --color-vermilion: #c8462a;
+  --color-vermilion-ink: #ae3a20;
+  --color-vermilion-tint: #f6e2d8;
+  --color-brass: #b8862f;
+  --color-brass-ink: #85601a;
+  --color-brass-tint: #f1e7cf;
+  --color-brass-light: #d6ae63;
+  --color-sand: #efe7d8;
+  --color-ok: #2f6b4f;
+  --color-ok-tint: #e1ece3;
+  --color-bad: #9e1b32;
+  --color-bad-tint: #f5e0e2;
+
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-fg);
+    font-feature-settings: "tnum" 1;
+  }
+  ::selection {
+    background: var(--color-vermilion-tint);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-vermilion);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}
+
+@utility eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--color-fg-3);
+}

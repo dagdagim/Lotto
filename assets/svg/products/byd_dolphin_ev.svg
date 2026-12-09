@@ -1,0 +1,30 @@
+<svg width="640" height="400" viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="400" fill="#E7EBE6"/>
+  <ellipse cx="320" cy="316" rx="236" ry="22" fill="#CED6CD"/>
+  <!-- Modern compact EV hatchback profile -->
+  <path d="M98 256C94 234 102 204 128 190L188 158C214 142 252 132 308 132H398C446 132 486 154 516 190L542 208C554 216 558 236 552 258C548 268 538 274 524 274H120C106 274 100 266 98 256Z" fill="#FFFFFF" stroke="#D8DED8" stroke-width="2"/>
+  <!-- Deep forest roof & greenhouse -->
+  <path d="M188 160C214 144 252 135 308 135H394C436 135 470 152 496 184L448 190H174L188 160Z" fill="#243423"/>
+  <path d="M214 156C236 146 268 142 308 142H338V184H192L214 156Z" fill="#3B5139"/>
+  <path d="M350 142H392C424 142 454 156 474 182L350 184V142Z" fill="#3B5139"/>
+  <!-- Accent shoulder crease -->
+  <path d="M126 218C216 206 392 206 518 220" stroke="#9EA99D" stroke-width="2" stroke-linecap="round"/>
+  <!-- Headlight & taillight -->
+  <path d="M510 202L544 214C538 224 522 228 504 224L510 202Z" fill="#E6A34A"/>
+  <path d="M104 212L128 214L124 228L102 226L104 212Z" fill="#E85D58"/>
+  <!-- Lower rocker panel -->
+  <rect x="210" y="256" width="218" height="12" rx="6" fill="#243423"/>
+  <!-- Wheels -->
+  <g>
+    <circle cx="182" cy="272" r="42" fill="#080A08"/>
+    <circle cx="182" cy="272" r="27" fill="#D8DED8"/>
+    <circle cx="182" cy="272" r="10" fill="#243423"/>
+    <path d="M182 245V299M155 272H209" stroke="#606B5F" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g>
+    <circle cx="460" cy="272" r="42" fill="#080A08"/>
+    <circle cx="460" cy="272" r="27" fill="#D8DED8"/>
+    <circle cx="460" cy="272" r="10" fill="#243423"/>
+    <path d="M460 245V299M433 272H487" stroke="#606B5F" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+{
+    "cmake.sourceDirectory": "C:/Users/dell/Desktop/portfolio for up work/Lotto/windows",
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "Lotto",
+            "database": "Lotto",
+            "username": "postgres",
+            "password": "DagimB"
+        }
+    ]
+}
