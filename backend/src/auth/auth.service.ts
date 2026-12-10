@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
@@ -18,6 +18,8 @@ const RESET_TTL_MS = 30 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly tokens: TokenService,
@@ -56,7 +58,15 @@ export class AuthService {
       codeHash: this.hashOtp(phone, code),
       expiresAt: new Date(Date.now() + OTP_TTL_MS),
     });
-    await this.outbound.sendSms(phone, `Your Nati Lotto code is ${code}. It expires in 5 minutes.`);
+    try {
+      await this.outbound.sendSms(phone, `Your Nati Lotto code is ${code}. It expires in 5 minutes.`);
+    } catch (error) {
+      // The gateway's reason goes to the log; the member gets a clear, retryable error, not a 500.
+      this.logger.error(`OTP SMS not sent: ${(error as Error).message}`);
+      throw appError(HttpStatus.SERVICE_UNAVAILABLE, 'SMS_UNAVAILABLE', "We couldn't send the SMS code right now.", {
+        recoveryHint: 'Try again in a few minutes, or sign in with email instead.',
+      });
+    }
     return {
       sent: true,
       phoneE164: phone,

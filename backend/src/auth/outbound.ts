@@ -12,6 +12,31 @@ function isAcceptedSmsResponse(payload: unknown): boolean {
 }
 
 /**
+ * The gateway's own explanation from an error body, e.g.
+ * `{"error_message":"Insufficient balance"}` or `{"msisdn":"msisdn is mandatory"}`,
+ * shortened for the log. Never contains the message text we sent.
+ */
+function gatewayReason(body: string): string {
+  if (!body) return '';
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === 'object') {
+      const record = parsed as Record<string, unknown>;
+      const message = record.error_message ?? record.message ?? record.error;
+      if (typeof message === 'string') return message.slice(0, 300);
+      return Object.entries(record)
+        .filter(([, value]) => typeof value === 'string')
+        .map(([key, value]) => `${key}: ${String(value)}`)
+        .join('; ')
+        .slice(0, 300);
+    }
+  } catch {
+    // Not JSON: fall through to the raw text.
+  }
+  return body.slice(0, 300);
+}
+
+/**
  * SMS and email delivery. `console` mode (development) writes messages to
  * the server log; `smsethiopia` mode sends SMS through the SMSEthiopia API.
  */
@@ -49,8 +74,9 @@ export class OutboundMessages {
     });
 
     if (!response.ok) {
+      const reason = gatewayReason(await response.text().catch(() => ''));
       throw new Error(
-        `SMSEthiopia SMS request failed with HTTP ${response.status}`,
+        `SMSEthiopia SMS request failed with HTTP ${response.status}${reason ? `: ${reason}` : ''}`,
       );
     }
 

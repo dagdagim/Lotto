@@ -54,6 +54,18 @@ describe('OutboundMessages', () => {
     ).rejects.toThrow('HTTP 503');
   });
 
+  it("includes the gateway's reason in the error", async () => {
+    process.env.SMS_MODE = 'smsethiopia';
+    process.env.SMS_API_KEY = 'test-api-key';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ error_message: 'Insufficient balance' }), { status: 400 }),
+    );
+
+    await expect(
+      new OutboundMessages().sendSms('+251911234567', 'OTP'),
+    ).rejects.toThrow('HTTP 400: Insufficient balance');
+  });
+
   it('requires an API key in SMSEthiopia mode', async () => {
     process.env.SMS_MODE = 'smsethiopia';
     delete process.env.SMS_API_KEY;

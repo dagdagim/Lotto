@@ -49,3 +49,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Store-listing APK copy (60 MB build output)
+store-listing/upload/*.apk

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/providers/app_providers.dart';
 import '../../../../core/theme/nati_colors.dart';
@@ -434,6 +435,14 @@ class ProfileScreen extends ConsumerWidget {
                               title: 'Privacy Policy',
                               onTap: () => context.push('/profile/privacy'),
                             ),
+                            Divider(color: colors.border),
+                            _ProfileActionTile(
+                              icon: LucideIcons.codeXml,
+                              title: 'Developer: $developerName',
+                              subtitle: 'See more of my work at dagiapps.pro.et',
+                              trailing: LucideIcons.externalLink,
+                              onTap: () => _openDeveloperSite(context),
+                            ),
                           ],
                         ),
                       ),
@@ -451,7 +460,19 @@ class ProfileScreen extends ConsumerWidget {
                         variant: NatiButtonVariant.danger,
                         onPressed: () => _confirmDeleteAccount(context, ref),
                       ),
-                      const SizedBox(height: NatiSpacing.xl),
+                      const SizedBox(height: NatiSpacing.lg),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => _openDeveloperSite(context),
+                          child: Text(
+                            'Developed by $developerName · dagiapps.pro.et',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.textTertiary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: NatiSpacing.md),
                     ],
                   ),
                 ),
@@ -464,17 +485,34 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
+const developerName = 'Dagim Bekele';
+final developerSite = Uri.parse('https://dagiapps.pro.et/');
+
+Future<void> _openDeveloperSite(BuildContext context) async {
+  final opened = await launchUrl(
+    developerSite,
+    mode: LaunchMode.externalApplication,
+  );
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open dagiapps.pro.et')),
+    );
+  }
+}
+
 class _ProfileActionTile extends StatelessWidget {
   const _ProfileActionTile({
     required this.icon,
     required this.title,
     this.subtitle,
+    this.trailing = LucideIcons.chevronRight,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
+  final IconData trailing;
   final VoidCallback onTap;
 
   @override
@@ -490,7 +528,7 @@ class _ProfileActionTile extends StatelessWidget {
           ? Text(subtitle!, style: textTheme.bodyMedium)
           : null,
       trailing: Icon(
-        LucideIcons.chevronRight,
+        trailing,
         size: 18,
         color: colors.textTertiary,
       ),
