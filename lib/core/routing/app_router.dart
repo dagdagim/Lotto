@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../features/auctions/presentation/screens/auction_detail_screen.dart';
 import '../../features/auctions/presentation/screens/auctions_screen.dart';
 import '../../features/auctions/presentation/screens/home_screen.dart';
+import '../../features/auth/presentation/providers/auth_controller.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/auth/presentation/screens/complete_phone_profile_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
@@ -33,6 +34,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
+    // A cold start on a deep link (a browser refresh, or the payment return
+    // page's "Open Nati Lotto" link to #/my-bids) skips the splash screen,
+    // which is where the saved session is restored. Route through it first;
+    // it forwards to the requested page once the session is known.
+    redirect: (context, state) {
+      if (ref.read(authControllerProvider).isInitialized) return null;
+      if (state.uri.path == '/') return null;
+      return Uri(
+        path: '/',
+        queryParameters: {'from': state.uri.toString()},
+      ).toString();
+    },
     routes: [
       GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
       GoRoute(

@@ -44,7 +44,7 @@ final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
 final apiClientProvider = Provider<ApiClient>((ref) {
   final config = ref.watch(appConfigProvider);
   final tokens = ref.watch(tokenStoreProvider);
-  return ApiClient(config: config, tokenProvider: () => tokens.token);
+  return ApiClient(config: config, tokenProvider: tokens.load);
 });
 
 /// True when the app talks to the real API instead of the demo repositories.

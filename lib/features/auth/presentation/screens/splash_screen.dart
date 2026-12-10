@@ -55,15 +55,30 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     _navigated = true;
 
     final auth = ref.read(authControllerProvider);
+    final from = _requestedPage(GoRouterState.of(context).uri);
     if (auth.isAuthenticated) {
       context.go(
-        auth.user!.needsProfileCompletion ? '/auth/complete-profile' : '/home',
+        auth.user!.needsProfileCompletion
+            ? '/auth/complete-profile'
+            : from ?? '/home',
       );
     } else if (!auth.hasCompletedOnboarding) {
       context.go('/onboarding');
     } else {
       context.go('/auth');
     }
+  }
+
+  /// The in-app page a deep link asked for, if it is safe to forward to.
+  static String? _requestedPage(Uri uri) {
+    final from = uri.queryParameters['from'];
+    if (from == null || !from.startsWith('/') || from.startsWith('//')) {
+      return null;
+    }
+    if (from == '/' || from.startsWith('/auth') || from == '/onboarding') {
+      return null;
+    }
+    return from;
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
@@ -11,7 +13,7 @@ class ApiClient {
   ApiClient({
     required AppConfig config,
     Dio? dio,
-    String? Function()? tokenProvider,
+    FutureOr<String?> Function()? tokenProvider,
   }) : _config = config,
        _tokenProvider = tokenProvider,
        _dio =
@@ -29,8 +31,11 @@ class ApiClient {
            ) {
     _dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (options, handler) {
-          final token = _tokenProvider?.call();
+        // Awaited so the first request after a cold start on a deep link
+        // (e.g. #/my-bids from the payment return page) carries the saved
+        // session even though the splash screen never ran.
+        onRequest: (options, handler) async {
+          final token = await _tokenProvider?.call();
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -42,7 +47,7 @@ class ApiClient {
 
   final AppConfig _config;
   final Dio _dio;
-  final String? Function()? _tokenProvider;
+  final FutureOr<String?> Function()? _tokenProvider;
 
   bool get isConfigured => _config.hasRemoteApi;
 
