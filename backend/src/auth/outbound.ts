@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 const SMS_ETHIOPIA_SEND_URL = 'https://smsethiopia.com/api/sms/send';
+const SMS_HUB_SEND_URL = 'https://api.smshub.et/api/sms';
 
 function isAcceptedSmsResponse(payload: unknown): boolean {
   return (
@@ -23,7 +24,11 @@ function gatewayReason(body: string): string {
     if (parsed && typeof parsed === 'object') {
       const record = parsed as Record<string, unknown>;
       const message = record.error_message ?? record.message ?? record.error;
-      if (typeof message === 'string') return message.slice(0, 300);
+      if (typeof message === 'string') {
+        // SMSHub adds a machine-readable error_type ("insufficient_credits", "message_rejected", ...).
+        const type = typeof record.error_type === 'string' ? `${record.error_type}: ` : '';
+        return `${type}${message}`.slice(0, 300);
+      }
       return Object.entries(record)
         .filter(([, value]) => typeof value === 'string')
         .map(([key, value]) => `${key}: ${String(value)}`)
@@ -38,7 +43,8 @@ function gatewayReason(body: string): string {
 
 /**
  * SMS and email delivery. `console` mode (development) writes messages to
- * the server log; `smsethiopia` mode sends SMS through the SMSEthiopia API.
+ * the server log; `smshub` sends SMS through SMSHub (SMSHUB_API_KEY) and
+ * `smsethiopia` through SMSEthiopia (SMS_API_KEY).
  */
 @Injectable()
 export class OutboundMessages {
@@ -54,10 +60,45 @@ export class OutboundMessages {
       this.logger.log(`[SMS sandbox] to ${phoneE164}: ${text}`);
       return;
     }
+    if (mode === 'smshub') return this.sendViaSmsHub(phoneE164, text);
     if (mode !== 'smsethiopia') {
       throw new Error(`SMS_MODE=${mode} has no gateway configured`);
     }
+    return this.sendViaSmsEthiopia(phoneE164, text);
+  }
 
+  /**
+   * SMSHub (https://smshub.et/docs): Bearer key, `{ msisdn, text }`, success is
+   * `{ status: "success", data: { message_id, message_status: "queued" } }`.
+   * SMSHub appends the account's signature to every message and rejects texts
+   * that read as betting or gambling, so OTP wording must stay neutral.
+   */
+  private async sendViaSmsHub(phoneE164: string, text: string): Promise<void> {
+    const apiKey = process.env.SMSHUB_API_KEY;
+    if (!apiKey) {
+      throw new Error('SMSHUB_API_KEY is required when SMS_MODE=smshub');
+    }
+    const response = await fetch(SMS_HUB_SEND_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ msisdn: phoneE164.replace(/^\+/, ''), text }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = await response.text().catch(() => '');
+    let payload: { status?: unknown; data?: { message_id?: unknown } } = {};
+    try {
+      payload = JSON.parse(body) as typeof payload;
+    } catch {
+      // Reported below with the raw text.
+    }
+    if (!response.ok || payload.status !== 'success') {
+      const reason = gatewayReason(body);
+      throw new Error(`SMSHub SMS request failed with HTTP ${response.status}${reason ? `: ${reason}` : ''}`);
+    }
+    this.logger.log(`SMSHub accepted SMS ${String(payload.data?.message_id ?? '')}`);
+  }
+
+  private async sendViaSmsEthiopia(phoneE164: string, text: string): Promise<void> {
     const apiKey = process.env.SMS_API_KEY;
     if (!apiKey) {
       throw new Error('SMS_API_KEY is required when SMS_MODE=smsethiopia');

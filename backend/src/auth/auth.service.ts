@@ -59,7 +59,12 @@ export class AuthService {
       expiresAt: new Date(Date.now() + OTP_TTL_MS),
     });
     try {
-      await this.outbound.sendSms(phone, `Your Nati Lotto code is ${code}. It expires in 5 minutes.`);
+      // Neutral wording on purpose: SMSHub's content filter rejects texts that mention "Lotto"
+      // as gambling, and carriers want the purpose and a do-not-share warning in OTP texts.
+      await this.outbound.sendSms(
+        phone,
+        `Your Nati sign-in code is ${code}. It expires in 5 minutes. Do not share it with anyone.`,
+      );
     } catch (error) {
       // The gateway's reason goes to the log; the member gets a clear, retryable error, not a 500.
       this.logger.error(`OTP SMS not sent: ${(error as Error).message}`);

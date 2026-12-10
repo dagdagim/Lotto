@@ -66,6 +66,42 @@ describe('OutboundMessages', () => {
     ).rejects.toThrow('HTTP 400: Insufficient balance');
   });
 
+  it('sends through SMSHub with a Bearer key', async () => {
+    process.env.SMS_MODE = 'smshub';
+    process.env.SMSHUB_API_KEY = 'sk_live_test';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: 'success', data: { message_id: 'msg_1', message_status: 'queued' } }), { status: 200 }),
+    );
+
+    await new OutboundMessages().sendSms('+251911234567', 'Your code is 123456.');
+
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.smshub.et/api/sms',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { Authorization: 'Bearer sk_live_test', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ msisdn: '251911234567', text: 'Your code is 123456.' }),
+      }),
+    );
+    delete process.env.SMSHUB_API_KEY;
+  });
+
+  it("reports SMSHub's error type and message", async () => {
+    process.env.SMS_MODE = 'smshub';
+    process.env.SMSHUB_API_KEY = 'sk_live_test';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ status: 'error', error_type: 'insufficient_credits', message: 'Not enough credits.' }),
+        { status: 402 },
+      ),
+    );
+
+    await expect(new OutboundMessages().sendSms('+251911234567', 'OTP')).rejects.toThrow(
+      'HTTP 402: insufficient_credits: Not enough credits.',
+    );
+    delete process.env.SMSHUB_API_KEY;
+  });
+
   it('requires an API key in SMSEthiopia mode', async () => {
     process.env.SMS_MODE = 'smsethiopia';
     delete process.env.SMS_API_KEY;
