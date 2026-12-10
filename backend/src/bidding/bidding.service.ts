@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { PAYMENT_METHOD_LABELS, toBidDto, toReceiptDto, type BidJoinRow } from '../common/dto.js';
 import { appError, isUniqueViolation } from '../common/errors.js';
 import { newId } from '../common/ids.js';
@@ -17,6 +17,9 @@ import {
 } from '../db/schema.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
 import { PaymentGateway, type SandboxOutcome } from './payment-gateway.js';
+
+/** Hosted checkouts that never completed stop holding their numbers after this long. */
+const CHECKOUT_HOLD_MS = 30 * 60_000;
 
 export type CheckoutInput = {
   auctionId: string;
@@ -52,6 +55,21 @@ export type CheckoutResult = {
   idempotencyKey: string;
 };
 
+/** Live payments: the member must finish paying on the provider's page. */
+export type CheckoutPending = {
+  status: 'awaiting_payment';
+  intentId: string;
+  provider: string;
+  checkoutUrl: string;
+  receiptId: string;
+  totalDueEtb: number;
+  idempotencyKey: string;
+};
+
+export function isPending(result: unknown): result is CheckoutPending {
+  return typeof result === 'object' && result !== null && (result as { status?: unknown }).status === 'awaiting_payment';
+}
+
 export type CheckoutBatchResult = {
   bids: ReturnType<typeof toBidDto>[];
   receiptId: string;
@@ -75,8 +93,9 @@ export class BiddingService {
   // Checkout: payment -> ticket -> bid
   // -------------------------------------------------------------------------
 
-  async checkout(userId: string, input: CheckoutInput): Promise<CheckoutResult> {
+  async checkout(userId: string, input: CheckoutInput): Promise<CheckoutResult | CheckoutPending> {
     const batch = await this.checkoutMany(userId, { ...input, bidAmounts: [input.bidAmount] });
+    if (isPending(batch)) return batch;
     const bid = batch.bids[0];
     return {
       bid,
@@ -93,7 +112,7 @@ export class BiddingService {
   async checkoutMany(
     userId: string,
     input: Omit<CheckoutInput, 'bidAmount'> & { bidAmounts: string[] },
-  ): Promise<CheckoutBatchResult> {
+  ): Promise<CheckoutBatchResult | CheckoutPending> {
     if (input.bidAmounts.length < 1 || input.bidAmounts.length > 10) {
       throw appError(HttpStatus.BAD_REQUEST, 'INVALID_TICKET_COUNT', 'Choose between 1 and 10 tickets.');
     }
@@ -143,6 +162,10 @@ export class BiddingService {
       }
     }
 
+    if (!this.gateway.isSandbox && (intent.status === 'awaiting_provider' || intent.status === 'failed')) {
+      return this.continueHostedCheckout(intent);
+    }
+
     if (intent.status === 'awaiting_provider' || intent.status === 'failed') {
       const charge = await this.gateway.charge(intent, input.sandboxOutcome);
       if (charge.status === 'declined') {
@@ -167,6 +190,155 @@ export class BiddingService {
     }
 
     return this.issueOrFail(intent.id);
+  }
+
+  // -------------------------------------------------------------------------
+  // Live payments: hosted checkout on Chapa / MeskelPay
+  // -------------------------------------------------------------------------
+
+  /** Opens the provider page for a new intent, or picks an unfinished one back up. */
+  private async continueHostedCheckout(intent: PaymentIntentRow): Promise<CheckoutBatchResult | CheckoutPending> {
+    if (intent.status === 'failed') {
+      throw appError(HttpStatus.PAYMENT_REQUIRED, 'PAYMENT_FAILED', 'This payment did not go through.', {
+        recoveryHint: 'No ticket was issued. Start a new checkout to try again.',
+      });
+    }
+    if (intent.checkoutUrl) {
+      // The member may already have paid (e.g. the app was closed mid-payment).
+      const settled = await this.settleFromProvider(intent);
+      return settled ?? this.pendingFor(intent);
+    }
+    const [payer] = await this.db
+      .select({ fullName: users.fullName, email: users.email, phoneE164: users.phoneE164 })
+      .from(users)
+      .where(eq(users.id, intent.userId));
+    const [lot] = await this.db.select({ lotCode: auctions.lotCode }).from(auctions).where(eq(auctions.id, intent.auctionId));
+    const [firstName, ...rest] = (payer?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
+    const provider = this.gateway.providerFor(intent.method);
+    const base = (process.env.API_PUBLIC_URL ?? 'https://nati-lotto-api.vercel.app').replace(/\/+$/, '');
+    let checkout;
+    try {
+      checkout = await this.gateway.startCheckout(
+        intent,
+        {
+          firstName: firstName ?? 'Nati',
+          lastName: rest.join(' ') || 'Member',
+          email: payer?.email ?? null,
+          phoneE164: payer?.phoneE164 ?? null,
+        },
+        {
+          lotCode: lot?.lotCode ?? 'Nati Lotto',
+          callbackUrl: `${base}/v1/payments/webhooks/${provider}`,
+          returnUrl: `${base}/v1/payments/return/${intent.id}`,
+        },
+      );
+    } catch (error) {
+      this.logger.error(`Could not open ${provider} checkout for ${intent.id}: ${(error as Error).message}`);
+      await this.db
+        .update(paymentIntents)
+        .set({ status: 'failed', failureReason: `Checkout could not be opened: ${(error as Error).message}`.slice(0, 300) })
+        .where(eq(paymentIntents.id, intent.id));
+      throw appError(HttpStatus.SERVICE_UNAVAILABLE, 'PAYMENT_PROVIDER_UNAVAILABLE', "We couldn't open the payment page right now.", {
+        recoveryHint: 'You were not charged. Try again in a moment or pick another payment method.',
+      });
+    }
+    const [updated] = await this.db
+      .update(paymentIntents)
+      .set({ provider: checkout.provider, checkoutUrl: checkout.checkoutUrl })
+      .where(eq(paymentIntents.id, intent.id))
+      .returning();
+    return this.pendingFor(updated);
+  }
+
+  private pendingFor(intent: PaymentIntentRow): CheckoutPending {
+    return {
+      status: 'awaiting_payment',
+      intentId: intent.id,
+      provider: intent.provider ?? '',
+      checkoutUrl: intent.checkoutUrl ?? '',
+      receiptId: intent.receiptId,
+      totalDueEtb: intent.amountMinor / 100,
+      idempotencyKey: intent.idempotencyKey,
+    };
+  }
+
+  /**
+   * Checks an unfinished hosted payment with its provider. Paid: marks it
+   * verified and issues the tickets (returns the result). Failed: marks it
+   * failed and throws. Still open: returns null.
+   */
+  private async settleFromProvider(intent: PaymentIntentRow): Promise<CheckoutBatchResult | null> {
+    const outcome = await this.gateway.verify(intent);
+    if (outcome.status === 'pending') return null;
+    if (outcome.status === 'failed') {
+      await this.db
+        .update(paymentIntents)
+        .set({ status: 'failed', failureReason: outcome.reason.slice(0, 300) })
+        .where(and(eq(paymentIntents.id, intent.id), eq(paymentIntents.status, 'awaiting_provider')));
+      throw appError(HttpStatus.PAYMENT_REQUIRED, 'PAYMENT_FAILED', 'This payment did not go through.', {
+        recoveryHint: 'No ticket was issued. Start a new checkout to try again.',
+      });
+    }
+    await this.db
+      .update(paymentIntents)
+      .set({ status: 'verified', providerReference: outcome.providerReference, verifiedAt: new Date(), failureReason: null })
+      .where(and(eq(paymentIntents.id, intent.id), inArray(paymentIntents.status, ['awaiting_provider', 'failed'])));
+    return this.issueOrFail(intent.id);
+  }
+
+  /**
+   * The app polls this while the member pays on the provider's page:
+   * 200 with the tickets once paid, 202-style pending body until then.
+   */
+  async paymentStatus(userId: string, intentId: string): Promise<CheckoutBatchResult | CheckoutPending> {
+    const [intent] = await this.db
+      .select()
+      .from(paymentIntents)
+      .where(and(eq(paymentIntents.id, intentId), eq(paymentIntents.userId, userId)))
+      .limit(1);
+    if (!intent) throw appError(HttpStatus.NOT_FOUND, 'PAYMENT_NOT_FOUND', 'Payment not found.');
+    switch (intent.status) {
+      case 'awaiting_provider': {
+        if (!intent.checkoutUrl) return this.pendingFor(intent);
+        return (await this.settleFromProvider(intent)) ?? this.pendingFor(intent);
+      }
+      case 'verified':
+        return this.issueOrFail(intent.id);
+      case 'reconciliation_pending':
+        throw this.reconciliationError();
+      case 'refunded':
+        throw appError(HttpStatus.CONFLICT, 'PAYMENT_REFUNDED', 'This payment was refunded; no ticket was issued.', {
+          recoveryHint: intent.failureReason ?? 'Start a new checkout to bid again.',
+        });
+      default:
+        throw appError(HttpStatus.PAYMENT_REQUIRED, 'PAYMENT_FAILED', 'This payment did not go through.', {
+          recoveryHint: 'No ticket was issued. Start a new checkout to try again.',
+        });
+    }
+  }
+
+  /**
+   * Provider webhook / callback / return page: never trusts the notification
+   * itself, only what the provider's verify endpoint says about the intent.
+   */
+  async confirmFromProvider(intentId: string): Promise<{ status: 'paid' | 'pending' | 'failed' | 'unknown' }> {
+    const [intent] = await this.db.select().from(paymentIntents).where(eq(paymentIntents.id, intentId)).limit(1);
+    if (!intent || !intent.provider) return { status: 'unknown' };
+    if (intent.status === 'verified' || intent.status === 'reconciliation_pending') {
+      await this.issueOrFail(intent.id).catch((e: Error) => this.logger.warn(`Issuance for ${intent.id}: ${e.message}`));
+      return { status: 'paid' };
+    }
+    if (intent.status !== 'awaiting_provider') return { status: intent.status === 'refunded' ? 'paid' : 'failed' };
+    try {
+      const result = await this.settleFromProvider(intent);
+      return { status: result ? 'paid' : 'pending' };
+    } catch (error) {
+      const code = (error as { response?: { code?: string } }).response?.code;
+      if (code === 'PAYMENT_FAILED') return { status: 'failed' };
+      // Paid, but the ticket couldn't be issued (lot closed / number taken): money is recorded.
+      this.logger.warn(`Provider confirmation for ${intent.id}: ${(error as Error).message}`);
+      return { status: 'paid' };
+    }
   }
 
   private sameAmounts(left: string[], right: string[]) {
@@ -249,6 +421,7 @@ export class BiddingService {
       .limit(1);
     if (bid) throw alreadyPickedError(canonicalAmount(bid.amount), 'You were not charged.');
 
+    const holdSince = new Date(Date.now() - CHECKOUT_HOLD_MS);
     const pendingIntents = await this.db
       .select({ id: paymentIntents.id, bidAmount: paymentIntents.bidAmount })
       .from(paymentIntents)
@@ -256,7 +429,11 @@ export class BiddingService {
         and(
           eq(paymentIntents.userId, userId),
           eq(paymentIntents.auctionId, auctionId),
-          inArray(paymentIntents.status, ['awaiting_provider', 'verified', 'reconciliation_pending']),
+          or(
+            inArray(paymentIntents.status, ['verified', 'reconciliation_pending']),
+            // An unfinished hosted checkout holds its numbers for a while, then lets the member retry.
+            and(eq(paymentIntents.status, 'awaiting_provider'), gt(paymentIntents.createdAt, holdSince)),
+          ),
         ),
       );
     if (pendingIntents.length === 0) return;

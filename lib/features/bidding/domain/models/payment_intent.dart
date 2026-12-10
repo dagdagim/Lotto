@@ -16,6 +16,13 @@ enum PaymentProviderMethod {
     PaymentProviderMethod.bankCard => 'Visa / Mastercard',
   };
 
+  /// Telebirr and CBE Birr direct (MeskelPay) are not live yet; on live
+  /// servers they show as "Coming soon". Chapa and cards go through Chapa,
+  /// whose page also offers Telebirr, CBE Birr, M-Pesa and banks.
+  bool get comingSoon =>
+      this == PaymentProviderMethod.telebirr ||
+      this == PaymentProviderMethod.cbeBirr;
+
   String get subtitle => switch (this) {
     PaymentProviderMethod.telebirr => 'Instant mobile money authorization',
     PaymentProviderMethod.cbeBirr => 'Commercial Bank of Ethiopia mobile',

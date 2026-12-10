@@ -1,3 +1,6 @@
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/errors/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_errors.dart';
 import '../../../core/utils/bid_amount.dart';
@@ -9,10 +12,82 @@ import 'bidding_repository.dart';
 /// Paid bids through `POST /auctions/:id/checkout-bid`. The server verifies
 /// the payment, issues the ticket and records the bid in one transaction;
 /// uniqueness is only known from its answer.
+///
+/// With live payments the server answers `status: awaiting_payment` and a
+/// hosted `checkoutUrl` (Chapa / MeskelPay): the app opens that page, then
+/// polls `GET /payments/intents/:id` until the server has verified the
+/// payment with the provider and issued the tickets.
 class ApiBiddingRepository implements BiddingRepository {
-  ApiBiddingRepository(this._api);
+  ApiBiddingRepository(
+    this._api, {
+    this.pollInterval = const Duration(seconds: 3),
+    this.paymentTimeout = const Duration(minutes: 15),
+    Future<bool> Function(Uri url)? openPaymentPage,
+  }) : _openPaymentPage = openPaymentPage ?? _launchPaymentPage;
 
   final ApiClient _api;
+  final Duration pollInterval;
+  final Duration paymentTimeout;
+  final Future<bool> Function(Uri url) _openPaymentPage;
+
+  static Future<bool> _launchPaymentPage(Uri url) => launchUrl(
+    url,
+    mode: LaunchMode.externalApplication,
+    webOnlyWindowName: '_blank',
+  );
+
+  /// Returns the checkout answer once tickets exist: straight away for
+  /// sandbox servers, after the member pays on the provider page otherwise.
+  Future<Map<String, dynamic>> _completePayment(
+    Map<String, dynamic> body,
+    void Function(PaymentVerificationPhase phase)? onPhaseChanged,
+  ) async {
+    if (body['status'] != 'awaiting_payment') return body;
+    final intentId = body['intentId'] as String;
+    final checkoutUrl = Uri.parse(body['checkoutUrl'] as String);
+    onPhaseChanged?.call(PaymentVerificationPhase.awaitingProviderConfirmation);
+    final opened = await _openPaymentPage(checkoutUrl);
+    if (!opened) {
+      throw const PaymentFailure(
+        message: "Couldn't open the payment page.",
+        code: 'PAYMENT_PAGE_NOT_OPENED',
+        recoveryHint: 'Tap Pay to try again. You have not been charged.',
+      );
+    }
+    final deadline = DateTime.now().add(paymentTimeout);
+    while (DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(pollInterval);
+      final res = await _api.get<Map<String, dynamic>>(
+        '/payments/intents/$intentId',
+      );
+      final next = res.data!;
+      if (next['status'] != 'awaiting_payment') {
+        onPhaseChanged?.call(PaymentVerificationPhase.verifyingServer);
+        return next;
+      }
+    }
+    throw const PaymentFailure(
+      message: 'Payment not confirmed yet.',
+      code: 'PAYMENT_PENDING',
+      recoveryHint:
+          'If you already paid, tap Pay to check again; you will not be charged twice. Otherwise tap Pay to reopen the payment page.',
+    );
+  }
+
+  /// A single-ticket answer: the classic `bid` shape, or the batch shape the
+  /// payment-status endpoint returns after a hosted payment.
+  BidSubmissionResult _singleResult(Map<String, dynamic> body, String key) {
+    final bidJson =
+        (body['bid'] ?? (body['bids'] as List<dynamic>).first)
+            as Map<String, dynamic>;
+    return BidSubmissionResult(
+      bidEntry: bidFromJson(bidJson, _api),
+      paymentReference: body['paymentReference'] as String? ?? '',
+      idempotencyKey: body['idempotencyKey'] as String? ?? key,
+      verifiedAt: DateTime.parse(body['verifiedAt'] as String).toLocal(),
+      isDemoSimulated: false,
+    );
+  }
 
   @override
   Future<List<BidEntry>> fetchMyBids() => guardApi(() async {
@@ -54,15 +129,9 @@ class ApiBiddingRepository implements BiddingRepository {
           'paymentMethod': paymentMethod.name,
         },
       );
+      final body = await _completePayment(res.data!, onPhaseChanged);
       onPhaseChanged?.call(PaymentVerificationPhase.verifyingServer);
-      final body = res.data!;
-      final result = BidSubmissionResult(
-        bidEntry: bidFromJson(body['bid'] as Map<String, dynamic>, _api),
-        paymentReference: body['paymentReference'] as String? ?? '',
-        idempotencyKey: body['idempotencyKey'] as String? ?? idempotencyKey,
-        verifiedAt: DateTime.parse(body['verifiedAt'] as String).toLocal(),
-        isDemoSimulated: false,
-      );
+      final result = _singleResult(body, idempotencyKey);
       onPhaseChanged?.call(PaymentVerificationPhase.accepted);
       return result;
     } catch (error) {
@@ -115,8 +184,8 @@ class ApiBiddingRepository implements BiddingRepository {
           'paymentMethod': paymentMethod.name,
         },
       );
+      final body = await _completePayment(res.data!, onPhaseChanged);
       onPhaseChanged?.call(PaymentVerificationPhase.verifyingServer);
-      final body = res.data!;
       final bids = (body['bids'] as List<dynamic>)
           .map((item) => bidFromJson(item as Map<String, dynamic>, _api))
           .toList();

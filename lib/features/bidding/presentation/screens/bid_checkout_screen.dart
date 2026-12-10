@@ -345,10 +345,15 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                                 ) {
                                   final selected =
                                       checkoutState.selectedMethod == method;
+                                  final comingSoon =
+                                      method.comingSoon && !config.useDemoData;
                                   return _CompactMethodCard(
                                     method: method,
-                                    selected: selected,
-                                    enabled: !checkoutState.isProcessing,
+                                    selected: selected && !comingSoon,
+                                    comingSoon: comingSoon,
+                                    enabled:
+                                        !checkoutState.isProcessing &&
+                                        !comingSoon,
                                     onTap: () => ref
                                         .read(
                                           checkoutControllerProvider.notifier,
@@ -425,12 +430,14 @@ class _CompactMethodCard extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onTap,
+    this.comingSoon = false,
   });
 
   final PaymentProviderMethod method;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
+  final bool comingSoon;
 
   IconData _iconFor(PaymentProviderMethod m) => switch (m) {
     PaymentProviderMethod.telebirr => LucideIcons.smartphone,
@@ -447,32 +454,52 @@ class _CompactMethodCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: method.title,
-      child: NatiCard(
-        onTap: enabled ? onTap : null,
-        elevated: false,
-        backgroundColor: selected ? colors.accentTint : colors.surface,
-        borderColor: selected ? colors.accent : colors.border,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              _iconFor(method),
-              size: 18,
-              color: selected ? colors.onAccentTint : colors.textSecondary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                method.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.labelLarge?.copyWith(
-                  color: selected ? colors.onAccentTint : colors.textPrimary,
+      enabled: !comingSoon,
+      label: comingSoon ? '${method.title}, coming soon' : method.title,
+      child: Opacity(
+        opacity: comingSoon ? 0.55 : 1,
+        child: NatiCard(
+          onTap: enabled ? onTap : null,
+          elevated: false,
+          backgroundColor: selected ? colors.accentTint : colors.surface,
+          borderColor: selected ? colors.accent : colors.border,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                _iconFor(method),
+                size: 18,
+                color: selected ? colors.onAccentTint : colors.textSecondary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      method.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: selected
+                            ? colors.onAccentTint
+                            : colors.textPrimary,
+                      ),
+                    ),
+                    if (comingSoon)
+                      Text(
+                        'Coming soon',
+                        maxLines: 1,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.textTertiary,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -656,7 +683,7 @@ class _VerificationProgressCard extends StatelessWidget {
     final label = switch (phase) {
       PaymentVerificationPhase.creatingIntent => 'Preparing ticket intent...',
       PaymentVerificationPhase.awaitingProviderConfirmation =>
-        'Waiting for provider...',
+        'Finish paying on the payment page, then come back here...',
       PaymentVerificationPhase.verifyingServer => 'Verifying payment & bid...',
       PaymentVerificationPhase.reconciling => 'Reconciling payment...',
       PaymentVerificationPhase.accepted => 'Bid accepted.',

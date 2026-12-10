@@ -78,7 +78,7 @@ final filteredMyBidsProvider = Provider<AsyncValue<List<BidEntry>>>((ref) {
 class CheckoutState extends Equatable {
   const CheckoutState({
     this.phase = PaymentVerificationPhase.idle,
-    this.selectedMethod = PaymentProviderMethod.telebirr,
+    this.selectedMethod = PaymentProviderMethod.chapa,
     this.idempotencyKey,
     this.requestFingerprint,
     this.result,

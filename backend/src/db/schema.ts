@@ -235,6 +235,10 @@ export const paymentIntents = pgTable(
     bidAmount: numeric('bid_amount', { precision: 4, scale: 2 }).notNull(),
     status: paymentStatus().notNull().default('awaiting_provider'),
     receiptId: text('receipt_id').notNull().unique(),
+    /** Hosted-checkout provider ('chapa', 'meskelpay'); null for sandbox payments. */
+    provider: text(),
+    /** Provider page the member pays on, kept so an unfinished checkout can be resumed. */
+    checkoutUrl: text('checkout_url'),
     providerReference: text('provider_reference'),
     failureReason: text('failure_reason'),
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
