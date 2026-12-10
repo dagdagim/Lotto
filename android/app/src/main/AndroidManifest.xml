@@ -36,6 +36,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- natilotto://payment/<id>: the payment return page brings the
+                 app back after Chapa. The app itself is already polling, so
+                 the link only needs to reopen it, not navigate. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="natilotto" android:host="payment"/>
+            </intent-filter>
+            <!-- Keep go_router from treating natilotto:// links as routes. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

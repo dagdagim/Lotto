@@ -17,6 +17,8 @@ import '../../../../core/widgets/nati_empty_state.dart';
 import '../../../../core/widgets/nati_motion_widgets.dart';
 import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
+import '../../../bidding/domain/models/bid_entry.dart';
+import '../../../bidding/presentation/providers/bidding_providers.dart';
 import '../../domain/models/auction.dart';
 import '../providers/auction_providers.dart';
 
@@ -40,7 +42,9 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
     final textTheme = Theme.of(context).textTheme;
     final auctionAsync = ref.watch(auctionByIdProvider(widget.auctionId));
 
+    // The catalogue refreshes every 15 s: keep the page on screen meanwhile.
     return auctionAsync.when(
+      skipLoadingOnReload: true,
       loading: () => Scaffold(
         appBar: AppBar(),
         body: const Padding(
@@ -256,6 +260,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                                 ),
                                 const SizedBox(height: NatiSpacing.md),
                                 _KeyStatsStrip(auction: auction),
+                                _YourBidsCard(auctionId: auction.id),
                                 const SizedBox(height: NatiSpacing.md),
                                 NatiCard(
                                   elevated: false,
@@ -676,6 +681,107 @@ class _BottomActionBar extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The member's own tickets on this prize, with their live uniqueness.
+class _YourBidsCard extends ConsumerWidget {
+  const _YourBidsCard({required this.auctionId});
+
+  final String auctionId;
+
+  static NatiBadgeTone _tone(BidStatus status) => switch (status) {
+    BidStatus.currentlyUnique => NatiBadgeTone.success,
+    BidStatus.duplicate => NatiBadgeTone.danger,
+    BidStatus.won => NatiBadgeTone.warning,
+    BidStatus.notWon => NatiBadgeTone.neutral,
+    BidStatus.closedNoWinner => NatiBadgeTone.warning,
+  };
+
+  static IconData _icon(BidStatus status) => switch (status) {
+    BidStatus.currentlyUnique => LucideIcons.circleCheck,
+    BidStatus.duplicate => LucideIcons.copy,
+    BidStatus.won => LucideIcons.trophy,
+    BidStatus.notWon => LucideIcons.circleX,
+    BidStatus.closedNoWinner => LucideIcons.info,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.natiColors;
+    final textTheme = Theme.of(context).textTheme;
+    final bids =
+        (ref.watch(myBidsProvider).valueOrNull ?? const <BidEntry>[])
+            .where((b) => b.auctionId == auctionId)
+            .toList()
+          ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+    if (bids.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: NatiSpacing.md),
+      child: NatiCard(
+        elevated: false,
+        backgroundColor: colors.background,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(LucideIcons.ticket, size: 18, color: colors.textPrimary),
+                const SizedBox(width: NatiSpacing.xs),
+                Expanded(
+                  child: Text(
+                    bids.length == 1
+                        ? 'Your bid on this prize'
+                        : 'Your ${bids.length} bids on this prize',
+                    style: textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/my-bids'),
+                  child: const Text('All bids'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final (i, bid) in bids.indexed) ...[
+              if (i > 0) Divider(height: 18, color: colors.border),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          bid.amount.formattedWithCurrency,
+                          style: textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Ticket ${bid.ticketReference}',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  NatiStatusBadge(
+                    label: bid.status.badgeLabel,
+                    tone: _tone(bid.status),
+                    icon: _icon(bid.status),
+                    compact: true,
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );

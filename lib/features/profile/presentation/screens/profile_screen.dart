@@ -439,7 +439,8 @@ class ProfileScreen extends ConsumerWidget {
                             _ProfileActionTile(
                               icon: LucideIcons.codeXml,
                               title: 'Developer: $developerName',
-                              subtitle: 'See more of my work at dagiapps.pro.et',
+                              subtitle:
+                                  'See more of my work at dagiapps.pro.et',
                               trailing: LucideIcons.externalLink,
                               onTap: () => _openDeveloperSite(context),
                             ),
@@ -527,11 +528,7 @@ class _ProfileActionTile extends StatelessWidget {
       subtitle: subtitle != null
           ? Text(subtitle!, style: textTheme.bodyMedium)
           : null,
-      trailing: Icon(
-        trailing,
-        size: 18,
-        color: colors.textTertiary,
-      ),
+      trailing: Icon(trailing, size: 18, color: colors.textTertiary),
       onTap: onTap,
     );
   }

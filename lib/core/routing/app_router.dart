@@ -132,7 +132,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) {
               final id = state.pathParameters['id']!;
-              return BidCheckoutScreen(auctionId: id);
+              return BidCheckoutScreen(
+                auctionId: id,
+                resumeIntentId: state.uri.queryParameters['resume'],
+              );
             },
           ),
           GoRoute(

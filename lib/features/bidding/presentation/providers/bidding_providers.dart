@@ -182,12 +182,7 @@ class CheckoutController extends AutoDisposeNotifier<CheckoutState> {
             },
           );
 
-      await Future.wait([
-        ref.read(myBidsProvider.notifier).refresh(),
-        ref.read(auctionsProvider.notifier).refresh(),
-        ref.read(notificationsProvider.notifier).refresh(),
-        ref.read(paymentHistoryProvider.notifier).refresh(),
-      ]);
+      await _refreshAfterPayment();
 
       state = state.copyWith(
         phase: PaymentVerificationPhase.accepted,
@@ -209,6 +204,51 @@ class CheckoutController extends AutoDisposeNotifier<CheckoutState> {
       return null;
     }
   }
+
+  /// Picks a hosted payment back up after the app was closed while the
+  /// member was on the payment page.
+  Future<BidBatchSubmissionResult?> resumePayment(String intentId) async {
+    if (state.isProcessing) return null;
+    state = state.copyWith(
+      phase: PaymentVerificationPhase.awaitingProviderConfirmation,
+      clearFailure: true,
+      clearResult: true,
+    );
+    try {
+      final outcome = await ref
+          .read(biddingRepositoryProvider)
+          .resumeHostedPayment(
+            intentId,
+            onPhaseChanged: (phase) => state = state.copyWith(phase: phase),
+          );
+      await _refreshAfterPayment();
+      state = state.copyWith(
+        phase: PaymentVerificationPhase.accepted,
+        result: outcome,
+        clearFailure: true,
+      );
+      return outcome;
+    } on AppFailure catch (e) {
+      state = state.copyWith(
+        phase: PaymentVerificationPhase.failed,
+        failure: e,
+      );
+      return null;
+    } catch (_) {
+      state = state.copyWith(
+        phase: PaymentVerificationPhase.failed,
+        failure: const UnexpectedFailure(),
+      );
+      return null;
+    }
+  }
+
+  Future<void> _refreshAfterPayment() => Future.wait([
+    ref.read(myBidsProvider.notifier).refresh(),
+    ref.read(auctionsProvider.notifier).refresh(),
+    ref.read(notificationsProvider.notifier).refresh(),
+    ref.read(paymentHistoryProvider.notifier).refresh(),
+  ]);
 }
 
 final checkoutControllerProvider =

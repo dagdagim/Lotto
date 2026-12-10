@@ -13,6 +13,7 @@ import '../config/app_config.dart';
 import '../../features/auctions/data/api_auction_repository.dart';
 import '../../features/auth/data/api_auth_repository.dart';
 import '../../features/bidding/data/api_bidding_repository.dart';
+import '../../features/bidding/data/pending_payment_store.dart';
 import '../network/api_client.dart';
 import '../network/api_repositories.dart';
 import '../network/token_store.dart';
@@ -109,9 +110,16 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   return ref.watch(demoProfileRepositoryProvider);
 });
 
+final pendingPaymentStoreProvider = Provider<PendingPaymentStore>((ref) {
+  return PendingPaymentStore(ref.watch(sharedPreferencesProvider));
+});
+
 final biddingRepositoryProvider = Provider<BiddingRepository>((ref) {
   if (ref.watch(useRemoteApiProvider)) {
-    return ApiBiddingRepository(ref.watch(apiClientProvider));
+    return ApiBiddingRepository(
+      ref.watch(apiClientProvider),
+      pendingPayments: ref.watch(pendingPaymentStoreProvider),
+    );
   }
   return DemoBiddingRepository(
     auctionRepository: ref.watch(demoAuctionRepositoryProvider),

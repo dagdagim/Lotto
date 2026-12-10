@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/app_providers.dart';
 import '../../../../core/theme/nati_colors.dart';
 import '../../../../core/theme/nati_spacing.dart';
 import '../../../../core/widgets/nati_brand_mark.dart';
@@ -56,6 +57,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     final auth = ref.read(authControllerProvider);
     final from = _requestedPage(GoRouterState.of(context).uri);
+    final pending = auth.isAuthenticated && ref.read(useRemoteApiProvider)
+        ? ref.read(pendingPaymentStoreProvider).read()
+        : null;
+    if (pending != null && from == null && !auth.user!.needsProfileCompletion) {
+      // Android closed the app while the member was paying on Chapa: reopen
+      // Place Your Bid, which finishes the payment and shows the ticket.
+      GoRouter.of(context)
+        ..go('/home')
+        ..push(
+          Uri(
+            path: '/auctions/${pending.auctionId}/bid',
+            queryParameters: {'resume': pending.intentId},
+          ).toString(),
+        );
+      return;
+    }
     if (auth.isAuthenticated) {
       context.go(
         auth.user!.needsProfileCompletion

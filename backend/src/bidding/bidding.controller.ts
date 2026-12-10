@@ -15,11 +15,14 @@ import { isProviderName, PaymentGateway, type ProviderName, type SandboxOutcome 
 const checkoutSchema = z.object({
   bidAmount: z.string().trim(),
   paymentMethod: z.enum(['telebirr', 'cbeBirr', 'chapa', 'bankCard']),
+  /** Where the payment page sends the member back to; older apps omit it. */
+  client: z.enum(['app', 'web']).optional(),
 });
 
 const checkoutBidsSchema = z.object({
   bidAmounts: z.array(z.string().trim()).min(2).max(10),
   paymentMethod: z.enum(['telebirr', 'cbeBirr', 'chapa', 'bankCard']),
+  client: z.enum(['app', 'web']).optional(),
 });
 
 /** Header each provider signs its webhook with (HMAC-SHA256 of the raw body, hex). */
@@ -67,6 +70,7 @@ export class BiddingController {
       paymentMethod: snake(body.paymentMethod) as PaymentIntentRow['method'],
       idempotencyKey: idempotencyKey ?? '',
       sandboxOutcome: outcome,
+      client: body.client,
     });
   }
 
@@ -90,6 +94,7 @@ export class BiddingController {
       paymentMethod: snake(body.paymentMethod) as PaymentIntentRow['method'],
       idempotencyKey: idempotencyKey ?? '',
       sandboxOutcome: outcome,
+      client: body.client,
     });
   }
 
@@ -162,20 +167,33 @@ export class BiddingController {
   @Get('payments/return/:id')
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'no-store')
-  async paymentReturn(@Param('id') intentId: string) {
+  async paymentReturn(@Param('id') intentId: string, @Query('to') to?: string) {
     const { status } = await this.bidding.confirmFromProvider(intentId);
     const web = process.env.APP_WEB_URL ?? 'https://natilotto.pro.et';
+    const toApp = to === 'app';
+    const back = toApp ? 'Go back to the Nati Lotto app' : 'Go back to the Nati Lotto tab';
     const copy = {
-      paid: ['Payment received', 'Your tickets are being issued. Go back to the Nati Lotto app to see them.'],
-      pending: ['Payment is being confirmed', 'This can take a moment. Go back to the Nati Lotto app; it updates on its own.'],
-      failed: ['Payment did not go through', 'No ticket was issued. Go back to the Nati Lotto app to try again.'],
-      unknown: ['Payment not found', 'Go back to the Nati Lotto app to check your tickets.'],
+      paid: ['Payment received', `Your tickets are being issued. ${back} to see them.`],
+      pending: ['Payment is being confirmed', `This can take a moment. ${back}; it updates on its own.`],
+      failed: ['Payment did not go through', `No ticket was issued. ${back} to try again.`],
+      unknown: ['Payment not found', `${back} to check your tickets.`],
     }[status];
+    // Android: reopen the app (it is already waiting for this payment); if it
+    // isn't installed, Chrome falls back to the website.
+    const androidPackage = process.env.APP_ANDROID_PACKAGE ?? 'com.natilotto.nati_lotto';
+    const href = toApp
+      ? `intent://payment/${encodeURIComponent(intentId)}#Intent;scheme=natilotto;package=${androidPackage};` +
+        `S.browser_fallback_url=${encodeURIComponent(`${web}/#/my-bids`)};end`
+      : `${web}/#/my-bids`;
+    const button = toApp ? 'Back to the app' : 'Open Nati Lotto';
+    const autoOpen = toApp
+      ? `<script>setTimeout(function(){location.href=${JSON.stringify(href).replace(/</g, '\\u003c')}},400)</script>`
+      : '';
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(copy[0])} · Nati Lotto</title>
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#F6F2EA;color:#17150F;display:grid;place-items:center;min-height:100vh}
 main{max-width:420px;padding:32px;text-align:center}h1{font-weight:600;font-size:26px;margin:0 0 12px}p{color:#5b564c;line-height:1.5}
 a{display:inline-block;margin-top:20px;background:#17150F;color:#F6F2EA;padding:14px 22px;border-radius:999px;text-decoration:none;font-weight:600}</style></head>
-<body><main><h1>${escapeHtml(copy[0])}</h1><p>${escapeHtml(copy[1])}</p><a href="${escapeHtml(web)}/#/my-bids">Open Nati Lotto</a></main></body></html>`;
+<body><main><h1>${escapeHtml(copy[0])}</h1><p>${escapeHtml(copy[1])}</p><a href="${escapeHtml(href)}">${button}</a></main>${autoOpen}</body></html>`;
   }
 }

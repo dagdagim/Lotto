@@ -171,8 +171,22 @@ void main() {
       await tester.pumpAndSettle();
 
       // Auction Detail: must NEVER expose pre-submission uniqueness/frequency.
-      expect(find.text('CURRENTLY UNIQUE'), findsNothing);
-      expect(find.text('DUPLICATE'), findsNothing);
+      // The only statuses allowed are the member's own paid tickets, inside
+      // the "Your bid(s) on this prize" card.
+      final yourBids = find.ancestor(
+        of: find.textContaining('on this prize'),
+        matching: find.byType(NatiCard),
+      );
+      for (final label in ['CURRENTLY UNIQUE', 'DUPLICATE']) {
+        final everywhere = find.text(label).evaluate().length;
+        final inCard = yourBids.evaluate().isEmpty
+            ? 0
+            : find
+                  .descendant(of: yourBids.first, matching: find.text(label))
+                  .evaluate()
+                  .length;
+        expect(everywhere, inCard, reason: '$label outside Your bids card');
+      }
       expect(find.text('Sealed Bid Integrity'), findsOneWidget);
       final chooseBidBtn = find.textContaining('Choose Bid & Pay');
       expect(tester.getSize(chooseBidBtn).height, lessThan(60));

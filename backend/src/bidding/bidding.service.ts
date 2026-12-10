@@ -27,6 +27,8 @@ export type CheckoutInput = {
   paymentMethod: PaymentIntentRow['method'];
   idempotencyKey: string;
   sandboxOutcome?: SandboxOutcome;
+  /** Where the hosted payment page returns to: the app or the website. */
+  client?: 'app' | 'web';
 };
 
 type IssueOutcome =
@@ -163,7 +165,7 @@ export class BiddingService {
     }
 
     if (!this.gateway.isSandbox && (intent.status === 'awaiting_provider' || intent.status === 'failed')) {
-      return this.continueHostedCheckout(intent);
+      return this.continueHostedCheckout(intent, input.client);
     }
 
     if (intent.status === 'awaiting_provider' || intent.status === 'failed') {
@@ -197,7 +199,10 @@ export class BiddingService {
   // -------------------------------------------------------------------------
 
   /** Opens the provider page for a new intent, or picks an unfinished one back up. */
-  private async continueHostedCheckout(intent: PaymentIntentRow): Promise<CheckoutBatchResult | CheckoutPending> {
+  private async continueHostedCheckout(
+    intent: PaymentIntentRow,
+    client?: 'app' | 'web',
+  ): Promise<CheckoutBatchResult | CheckoutPending> {
     if (intent.status === 'failed') {
       throw appError(HttpStatus.PAYMENT_REQUIRED, 'PAYMENT_FAILED', 'This payment did not go through.', {
         recoveryHint: 'No ticket was issued. Start a new checkout to try again.',
@@ -229,7 +234,7 @@ export class BiddingService {
         {
           lotCode: lot?.lotCode ?? 'Nati Lotto',
           callbackUrl: `${base}/v1/payments/webhooks/${provider}`,
-          returnUrl: `${base}/v1/payments/return/${intent.id}`,
+          returnUrl: `${base}/v1/payments/return/${intent.id}${client === 'app' ? '?to=app' : ''}`,
         },
       );
     } catch (error) {

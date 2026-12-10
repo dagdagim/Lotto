@@ -42,6 +42,13 @@ abstract interface class BiddingRepository {
     void Function(PaymentVerificationPhase phase)? onPhaseChanged,
   });
 
+  /// Waits for a hosted (Chapa) payment the member left the app to finish,
+  /// e.g. after Android closed the app while the payment page was open.
+  Future<BidBatchSubmissionResult> resumeHostedPayment(
+    String intentId, {
+    void Function(PaymentVerificationPhase phase)? onPhaseChanged,
+  });
+
   /// Simulates an external participant submitting the same bid amount on an
   /// active auction, transitioning the user's `CURRENTLY UNIQUE` bid into
   /// `DUPLICATE` and triggering a notification.
@@ -368,6 +375,18 @@ class DemoBiddingRepository implements BiddingRepository {
     _idempotentResults[idempotencyKey] = result;
     onPhaseChanged?.call(PaymentVerificationPhase.accepted);
     return result;
+  }
+
+  /// Demo payments settle instantly; there is never one to pick back up.
+  @override
+  Future<BidBatchSubmissionResult> resumeHostedPayment(
+    String intentId, {
+    void Function(PaymentVerificationPhase phase)? onPhaseChanged,
+  }) {
+    throw const PaymentFailure(
+      message: 'No payment in progress.',
+      code: 'PAYMENT_NOT_FOUND',
+    );
   }
 
   @override

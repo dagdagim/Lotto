@@ -23,9 +23,16 @@ import '../../domain/models/payment_intent.dart';
 import '../providers/bidding_providers.dart';
 
 class BidCheckoutScreen extends ConsumerStatefulWidget {
-  const BidCheckoutScreen({super.key, required this.auctionId});
+  const BidCheckoutScreen({
+    super.key,
+    required this.auctionId,
+    this.resumeIntentId,
+  });
 
   final String auctionId;
+
+  /// A Chapa payment started before the app was closed; picked up on open.
+  final String? resumeIntentId;
 
   @override
   ConsumerState<BidCheckoutScreen> createState() => _BidCheckoutScreenState();
@@ -35,6 +42,25 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
   final List<TextEditingController> _bidControllers = [TextEditingController()];
   SimulatedPaymentOutcome _demoOutcome = SimulatedPaymentOutcome.normalSuccess;
+
+  @override
+  void initState() {
+    super.initState();
+    final intentId = widget.resumeIntentId;
+    if (intentId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final result = await ref
+            .read(checkoutControllerProvider.notifier)
+            .resumePayment(intentId);
+        if (result != null && mounted) {
+          context.pushReplacement(
+            '/auctions/${widget.auctionId}/success',
+            extra: result,
+          );
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -109,7 +135,10 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
     return PopScope(
       canPop: !checkoutState.isProcessing,
       child: Scaffold(
+        // The catalogue refreshes every 15 s; keep the form (and a payment in
+        // progress) on screen instead of flashing the loading skeleton.
         body: auctionAsync.when(
+          skipLoadingOnReload: true,
           loading: () => const SafeArea(
             child: Padding(
               padding: EdgeInsets.all(NatiSpacing.md),
