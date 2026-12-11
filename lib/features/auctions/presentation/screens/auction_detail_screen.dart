@@ -15,8 +15,8 @@ import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_countdown_pill.dart';
 import '../../../../core/widgets/nati_empty_state.dart';
 import '../../../../core/widgets/nati_motion_widgets.dart';
-import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../../bidding/domain/models/bid_entry.dart';
 import '../../../bidding/presentation/providers/bidding_providers.dart';
 import '../../../bidding/presentation/widgets/free_ticket_progress.dart';
@@ -48,10 +48,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
       skipLoadingOnReload: true,
       loading: () => Scaffold(
         appBar: AppBar(),
-        body: const Padding(
-          padding: EdgeInsets.all(NatiSpacing.md),
-          child: NatiSkeletonBox(height: 360),
-        ),
+        body: const NatiPageLoader(message: 'Loading prize…'),
       ),
       error: (_, __) => Scaffold(
         appBar: AppBar(),

@@ -13,7 +13,7 @@ import '../../../../core/theme/nati_typography.dart';
 import '../../../../core/widgets/nati_button.dart';
 import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_empty_state.dart';
-import '../../../../core/widgets/nati_skeleton.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../data/wallet_repository.dart';
 import '../../domain/models/wallet.dart';
 import '../providers/wallet_providers.dart';
@@ -62,7 +62,10 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (bytes.length > _maxScreenshotBytes) {
-        setState(() => _error = 'That image is too large. Choose a smaller screenshot.');
+        setState(
+          () =>
+              _error = 'That image is too large. Choose a smaller screenshot.',
+        );
         return;
       }
       final name = file.name.isEmpty ? 'screenshot.jpg' : file.name;
@@ -83,7 +86,10 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
         );
       });
     } catch (_) {
-      setState(() => _error = "Couldn't open your photos. Add the transaction ID instead.");
+      setState(
+        () => _error =
+            "Couldn't open your photos. Add the transaction ID instead.",
+      );
     }
   }
 
@@ -91,7 +97,10 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
     if (_transactionId.text.trim().isEmpty && _screenshot == null) {
-      setState(() => _error = 'Add the transaction ID or a screenshot of the transfer.');
+      setState(
+        () =>
+            _error = 'Add the transaction ID or a screenshot of the transfer.',
+      );
       return;
     }
     setState(() => _submitting = true);
@@ -126,7 +135,8 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
       if (mounted) context.pop();
     } on AppFailure catch (e) {
       setState(
-        () => _error = [e.message, e.recoveryHint].whereType<String>().join(' '),
+        () =>
+            _error = [e.message, e.recoveryHint].whereType<String>().join(' '),
       );
     } catch (_) {
       setState(() => _error = 'Something went wrong. Please try again.');
@@ -146,10 +156,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
       body: SafeArea(
         child: walletAsync.when(
           skipLoadingOnReload: true,
-          loading: () => const Padding(
-            padding: EdgeInsets.all(NatiSpacing.md),
-            child: NatiSkeletonBox(height: 220),
-          ),
+          loading: () => const NatiPageLoader(),
           error: (_, __) => Padding(
             padding: const EdgeInsets.all(NatiSpacing.md),
             child: NatiEmptyState.error(
@@ -224,7 +231,9 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
                               final amount = double.tryParse(
                                 value?.trim() ?? '',
                               );
-                              if (amount == null) return 'Enter the amount you sent.';
+                              if (amount == null) {
+                                return 'Enter the amount you sent.';
+                              }
                               if (amount < wallet.minDepositEtb) {
                                 return 'The smallest deposit is ${formatEtb(wallet.minDepositEtb)} ETB.';
                               }
@@ -460,9 +469,9 @@ class _AccountCard extends StatelessWidget {
                 ClipboardData(text: account.accountNumber),
               );
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$numberLabel copied')),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('$numberLabel copied')));
             },
           ),
         ],
@@ -492,9 +501,7 @@ class _ScreenshotPicker extends StatelessWidget {
     if (shot == null) {
       return OutlinedButton.icon(
         onPressed: enabled ? onPick : null,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-        ),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         icon: const Icon(LucideIcons.imagePlus, size: 18),
         label: const Text('Add screenshot'),
       );

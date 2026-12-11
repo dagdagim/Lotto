@@ -1,7 +1,7 @@
 name: nati_lotto
 description: "Nati Lotto — Premium Unique-Lowest-Bid Consumer Auction Platform for Ethiopia."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.9.2
@@ -27,6 +27,7 @@ dependencies:
   firebase_messaging: ^17.0.1
   flutter_local_notifications: ^20.1.0
   image_picker: ^1.2.2
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:

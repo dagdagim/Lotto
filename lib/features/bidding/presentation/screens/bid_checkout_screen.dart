@@ -16,7 +16,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/nati_button.dart';
 import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_empty_state.dart';
-import '../../../../core/widgets/nati_skeleton.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../../auctions/domain/models/auction.dart';
 import '../../../auctions/presentation/providers/auction_providers.dart';
 import '../../../wallet/domain/models/wallet.dart';
@@ -172,12 +172,7 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
         // progress) on screen instead of flashing the loading skeleton.
         body: auctionAsync.when(
           skipLoadingOnReload: true,
-          loading: () => const SafeArea(
-            child: Padding(
-              padding: EdgeInsets.all(NatiSpacing.md),
-              child: NatiAuctionCardSkeleton(),
-            ),
-          ),
+          loading: () => const SafeArea(child: NatiPageLoader()),
           error: (_, __) => SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(NatiSpacing.md),
@@ -882,13 +877,9 @@ class _VerificationProgressCard extends StatelessWidget {
         backgroundColor: colors.accentTint,
         child: Row(
           children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: colors.accentText,
-              ),
+            const NatiLogoLoader(
+              size: 24,
+              semanticLabel: 'Payment in progress',
             ),
             const SizedBox(width: NatiSpacing.sm),
             Expanded(

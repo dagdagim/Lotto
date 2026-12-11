@@ -10,6 +10,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/nati_button.dart';
 import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_text_field.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../providers/auth_controller.dart';
 
 class CompletePhoneProfileScreen extends ConsumerStatefulWidget {
@@ -86,7 +87,7 @@ class _CompletePhoneProfileScreenState
     final user = auth.user;
 
     if (user == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: NatiPageLoader());
     }
 
     return Scaffold(

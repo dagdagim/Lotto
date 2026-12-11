@@ -7,8 +7,8 @@ import '../../../../core/theme/nati_typography.dart';
 import '../../../../core/utils/etb_formatter.dart';
 import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_empty_state.dart';
-import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../domain/models/payment_receipt.dart';
 import '../providers/profile_providers.dart';
 
@@ -37,10 +37,7 @@ class PaymentHistoryScreen extends ConsumerWidget {
             final maxWidth = NatiSpacing.maxContentWidth(constraints.maxWidth);
 
             return receiptsAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(NatiSpacing.md),
-                child: NatiSkeletonBox(height: 110),
-              ),
+              loading: () => const NatiPageLoader(message: 'Loading receipts…'),
               error: (_, __) => Padding(
                 padding: const EdgeInsets.all(NatiSpacing.md),
                 child: NatiEmptyState.error(

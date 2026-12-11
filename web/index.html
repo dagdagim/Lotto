@@ -86,6 +86,46 @@
       bottom: 0;
       right: 0;
     }
+    /* Animated splash: the mark springs in and breathes, a ring ripples
+       from the vermilion dot, and a bar slides while the app loads. */
+    #splash {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 22px;
+    }
+    .nl-mark {
+      position: relative; width: 100px; height: 100px;
+      animation: nl-in .75s cubic-bezier(.34,1.56,.64,1) both, nl-breathe 1.6s ease-in-out .75s infinite;
+    }
+    .nl-mark img { display: block; width: 100px; height: 100px; }
+    .nl-ring {
+      position: absolute; left: 67px; top: 33px; width: 11px; height: 11px;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      border: 2px solid #C8462A; opacity: 0; box-sizing: border-box;
+      animation: nl-ping 1.6s cubic-bezier(.2,.7,.3,1) .85s infinite;
+    }
+    .nl-bar {
+      position: relative; width: 112px; height: 3px; overflow: hidden;
+      border-radius: 3px; background: rgba(246,242,234,.12);
+      animation: nl-fade .6s ease .5s both;
+    }
+    .nl-bar::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%;
+      border-radius: 3px; background: #C8462A;
+      animation: nl-slide 1.25s cubic-bezier(.65,0,.35,1) infinite;
+    }
+    @keyframes nl-in { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes nl-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    @keyframes nl-ping {
+      0% { width: 11px; height: 11px; opacity: .75; }
+      100% { width: 70px; height: 70px; opacity: 0; }
+    }
+    @keyframes nl-slide { to { left: 100%; } }
+    @keyframes nl-fade { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .nl-mark, .nl-bar, .nl-bar::after { animation: none; }
+      .nl-ring { display: none; }
+    }
   </style>
   <script id="splash-screen-script">
     function removeSplashFromWeb() {
@@ -100,11 +140,19 @@
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
 </head>
 <body>
-  <picture id="splash">
-      <source srcset="splash/img/light-1x.png 1x, splash/img/light-2x.png 2x, splash/img/light-3x.png 3x, splash/img/light-4x.png 4x" media="(prefers-color-scheme: light)">
-      <source srcset="splash/img/dark-1x.png 1x, splash/img/dark-2x.png 2x, splash/img/dark-3x.png 3x, splash/img/dark-4x.png 4x" media="(prefers-color-scheme: dark)">
-      <img class="center" aria-hidden="true" src="splash/img/light-1x.png" alt="">
-  </picture>
+  <!-- Animated launch splash (kept by hand: re-running flutter_native_splash
+       rewrites this block). Removed on Flutter's first frame. -->
+  <div id="splash" role="progressbar" aria-label="Loading Nati Lotto">
+    <div class="nl-mark">
+      <picture>
+        <source srcset="splash/img/light-1x.png 1x, splash/img/light-2x.png 2x, splash/img/light-3x.png 3x, splash/img/light-4x.png 4x" media="(prefers-color-scheme: light)">
+        <source srcset="splash/img/dark-1x.png 1x, splash/img/dark-2x.png 2x, splash/img/dark-3x.png 3x, splash/img/dark-4x.png 4x" media="(prefers-color-scheme: dark)">
+        <img aria-hidden="true" src="splash/img/light-1x.png" alt="">
+      </picture>
+      <span class="nl-ring"></span>
+    </div>
+    <div class="nl-bar"></div>
+  </div>
   <script src="flutter_bootstrap.js" async=""></script>
 
 

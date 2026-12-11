@@ -15,6 +15,7 @@ import '../../../../core/widgets/nati_status_badge.dart';
 import '../../../auth/domain/models/user_profile.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../../core/push/push_gate.dart';
+import '../../../../core/update/app_update.dart';
 import '../../../wallet/domain/models/wallet.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
 
@@ -345,6 +346,8 @@ class ProfileScreen extends ConsumerWidget {
                               subtitle: 'FAQs & payment support',
                               onTap: () => context.push('/support'),
                             ),
+                            Divider(color: colors.border),
+                            const AppVersionTile(),
                           ],
                         ),
                       ),

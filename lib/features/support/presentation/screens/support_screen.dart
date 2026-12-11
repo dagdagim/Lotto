@@ -11,6 +11,7 @@ import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
 import '../../../../core/widgets/nati_text_field.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../domain/models/support_models.dart';
 import '../providers/support_providers.dart';
 
@@ -140,7 +141,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                       ),
                       const SizedBox(height: NatiSpacing.sm),
                       faqsAsync.when(
-                        loading: () => const NatiSkeletonBox(height: 160),
+                        loading: () => const NatiPageLoader(size: 44),
                         error: (_, __) => const SizedBox.shrink(),
                         data: (faqs) => Column(
                           children: faqs

@@ -8,8 +8,8 @@ import '../../../../core/theme/nati_spacing.dart';
 import '../../../../core/utils/etb_formatter.dart';
 import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_empty_state.dart';
-import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../domain/models/app_notification.dart';
 import '../providers/notifications_providers.dart';
 
@@ -70,10 +70,7 @@ class NotificationsScreen extends ConsumerWidget {
             final maxWidth = NatiSpacing.maxContentWidth(constraints.maxWidth);
 
             return notificationsAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(NatiSpacing.md),
-                child: NatiSkeletonBox(height: 120),
-              ),
+              loading: () => const NatiPageLoader(),
               error: (_, __) => Padding(
                 padding: const EdgeInsets.all(NatiSpacing.md),
                 child: NatiEmptyState.error(

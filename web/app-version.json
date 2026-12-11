@@ -1,0 +1,13 @@
+{
+  "android": {
+    "version": "1.0.1",
+    "build": 2,
+    "url": "https://natilotto.pro.et/nati-lotto.apk",
+    "minBuild": 0,
+    "notes": [
+      "Nati Wallet: add money by Telebirr or CBE and pay for tickets from your balance",
+      "Update notices: the app now tells you when a new version is out",
+      "New animated loading screens"
+    ]
+  }
+}

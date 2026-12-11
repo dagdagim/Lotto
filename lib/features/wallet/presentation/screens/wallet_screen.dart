@@ -10,8 +10,8 @@ import '../../../../core/utils/etb_formatter.dart';
 import '../../../../core/widgets/nati_button.dart';
 import '../../../../core/widgets/nati_card.dart';
 import '../../../../core/widgets/nati_empty_state.dart';
-import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../domain/models/wallet.dart';
 import '../providers/wallet_providers.dart';
 
@@ -29,10 +29,7 @@ class WalletScreen extends ConsumerWidget {
       body: SafeArea(
         child: walletAsync.when(
           skipLoadingOnReload: true,
-          loading: () => const Padding(
-            padding: EdgeInsets.all(NatiSpacing.md),
-            child: NatiSkeletonBox(height: 160),
-          ),
+          loading: () => const NatiPageLoader(message: 'Loading your wallet…'),
           error: (_, __) => Padding(
             padding: const EdgeInsets.all(NatiSpacing.md),
             child: NatiEmptyState.error(
@@ -206,7 +203,10 @@ class _DepositTile extends StatelessWidget {
     final colors = context.natiColors;
     final (tone, icon) = switch (deposit.status) {
       DepositStatus.pending => (NatiBadgeTone.warning, LucideIcons.clock),
-      DepositStatus.approved => (NatiBadgeTone.success, LucideIcons.circleCheck),
+      DepositStatus.approved => (
+        NatiBadgeTone.success,
+        LucideIcons.circleCheck,
+      ),
       DepositStatus.rejected => (NatiBadgeTone.danger, LucideIcons.circleX),
     };
     final credited = deposit.approvedAmountEtb;

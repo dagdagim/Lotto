@@ -29,6 +29,7 @@ import '../theme/nati_colors.dart';
 import '../theme/nati_spacing.dart';
 import '../widgets/nati_brand_mark.dart';
 import '../push/push_gate.dart';
+import '../update/app_update.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -82,7 +83,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return PushGate(
-            child: NatiShellScaffold(navigationShell: navigationShell),
+            child: UpdateGate(
+              child: NatiShellScaffold(navigationShell: navigationShell),
+            ),
           );
         },
         branches: [

@@ -14,6 +14,7 @@ import {
   type WalletLedgerRow,
 } from '../db/schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { DepositAlerts } from './deposit-alerts.js';
 import { depositAccounts, type DepositChannel } from './wallet-accounts.js';
 
 /** Smallest and largest top-up a member can claim, in ETB. */
@@ -89,6 +90,7 @@ export class WalletService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly notifications: NotificationsService,
+    private readonly alerts: DepositAlerts,
   ) {}
 
   async balanceMinor(userId: string, db: Database | Tx = this.db): Promise<number> {
@@ -159,6 +161,8 @@ export class WalletService {
           screenshotMime: input.screenshot?.mime ?? null,
         })
         .returning(depositColumns);
+      // Awaited: a serverless function may be frozen as soon as it answers.
+      await this.alertAdmins(row, input.screenshot);
       return toDepositDto(row);
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -167,6 +171,27 @@ export class WalletService {
         });
       }
       throw error;
+    }
+  }
+
+  private async alertAdmins(row: Omit<WalletDepositRow, 'screenshot'>, screenshot?: Screenshot) {
+    if (!this.alerts.enabled) return;
+    try {
+      const [member] = await this.db
+        .select({ name: users.fullName, phone: users.phoneE164 })
+        .from(users)
+        .where(eq(users.id, row.userId));
+      await this.alerts.send({
+        depositId: row.id,
+        channel: row.channel,
+        amountEtb: etb(row.amountMinor),
+        transactionId: row.transactionId,
+        memberName: member?.name ?? null,
+        memberPhone: member?.phone ?? null,
+        screenshot,
+      });
+    } catch {
+      // The deposit is saved; a missed alert still shows in the admin list.
     }
   }
 

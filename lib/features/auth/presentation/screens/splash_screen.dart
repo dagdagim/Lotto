@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/providers/app_providers.dart';
 import '../../../../core/theme/nati_colors.dart';
 import '../../../../core/theme/nati_spacing.dart';
-import '../../../../core/widgets/nati_brand_mark.dart';
+import '../../../../core/widgets/nati_logo_loader.dart';
 import '../providers/auth_controller.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -47,9 +47,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       _controller.forward();
     }
 
+    final started = Stopwatch()..start();
     await ref.read(authControllerProvider.notifier).bootstrap();
     if (!reducedMotion) {
-      await Future<void>.delayed(const Duration(milliseconds: 550));
+      // Let the logo finish assembling and ping once before moving on.
+      final rest = const Duration(milliseconds: 1400) - started.elapsed;
+      if (rest > Duration.zero) await Future<void>.delayed(rest);
     }
 
     if (!mounted || _navigated) return;
@@ -120,8 +123,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const NatiBrandMark(size: 76),
-                  const SizedBox(height: NatiSpacing.md),
+                  const NatiLogoLoader(
+                    size: 76,
+                    intro: true,
+                    semanticLabel: 'Nati Lotto is starting',
+                  ),
+                  const SizedBox(height: NatiSpacing.xxs),
                   Text(
                     'Nati Lotto',
                     style: textTheme.displayLarge?.copyWith(
