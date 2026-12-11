@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/auction_rules.dart';
+import '../../../../core/constants/free_ticket_rule.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/providers/app_providers.dart';
 import '../../../../core/theme/nati_colors.dart';
@@ -21,6 +22,7 @@ import '../../../auctions/presentation/providers/auction_providers.dart';
 import '../../data/bidding_repository.dart';
 import '../../domain/models/payment_intent.dart';
 import '../providers/bidding_providers.dart';
+import '../widgets/free_ticket_progress.dart';
 
 class BidCheckoutScreen extends ConsumerStatefulWidget {
   const BidCheckoutScreen({
@@ -122,15 +124,18 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
     final config = ref.watch(appConfigProvider);
     final auctionAsync = ref.watch(auctionByIdProvider(widget.auctionId));
     final checkoutState = ref.watch(checkoutControllerProvider);
-    // Numbers this member already holds on this lot: each can be used once.
-    final picked =
+    // Tickets this member already holds on this lot: each number can be used
+    // once, and every 10th ticket is free.
+    final heldHere =
         ref
             .watch(myBidsProvider)
             .valueOrNull
             ?.where((b) => b.auctionId == widget.auctionId)
-            .map((b) => b.amount)
-            .toSet() ??
-        const <BidAmount>{};
+            .toList() ??
+        const [];
+    final picked = heldHere.map((b) => b.amount).toSet();
+    final ownedHere = heldHere.length;
+    final freeInOrder = freeTicketsInOrder(ownedHere, _bidControllers.length);
 
     return PopScope(
       canPop: !checkoutState.isProcessing,
@@ -292,6 +297,8 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                                   ],
                                 ),
                               ),
+                              const SizedBox(height: NatiSpacing.sm),
+                              FreeTicketProgress(owned: ownedHere),
                               const SizedBox(height: NatiSpacing.md),
                               for (
                                 var index = 0;
@@ -397,6 +404,7 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                                 bidTexts: _bidControllers
                                     .map((controller) => controller.text)
                                     .toList(),
+                                freeTickets: freeInOrder,
                                 method: checkoutState.selectedMethod,
                               ),
                               if (checkoutState.isProcessing) ...[
@@ -420,10 +428,13 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                               ],
                               const SizedBox(height: NatiSpacing.md),
                               NatiButton(
-                                label:
-                                    'Pay ${auction.ticketPriceEtb * _bidControllers.length} ${AuctionRules.currencyCode}',
+                                label: freeInOrder == _bidControllers.length
+                                    ? 'Get Free Ticket'
+                                    : 'Pay ${auction.ticketPriceEtb * (_bidControllers.length - freeInOrder)} ${AuctionRules.currencyCode}',
                                 variant: NatiButtonVariant.primary,
-                                icon: LucideIcons.lock,
+                                icon: freeInOrder == _bidControllers.length
+                                    ? LucideIcons.gift
+                                    : LucideIcons.lock,
                                 isLoading: checkoutState.isProcessing,
                                 onPressed: () => _submitPayment(auction),
                               ),
@@ -824,11 +835,13 @@ class _PaymentSummaryCard extends StatelessWidget {
   const _PaymentSummaryCard({
     required this.auction,
     required this.bidTexts,
+    required this.freeTickets,
     required this.method,
   });
 
   final Auction auction;
   final List<String> bidTexts;
+  final int freeTickets;
   final PaymentProviderMethod method;
 
   @override
@@ -850,7 +863,11 @@ class _PaymentSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${bidTexts.length} tickets · ${auction.ticketPriceEtb} ETB each · ${method.title}',
+                  freeTickets == bidTexts.length
+                      ? 'Your ${kFreeTicketEvery}th ticket · free · no payment'
+                      : freeTickets > 0
+                      ? '${bidTexts.length} tickets · $freeTickets free · ${method.title}'
+                      : '${bidTexts.length} tickets · ${auction.ticketPriceEtb} ETB each · ${method.title}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
@@ -862,7 +879,9 @@ class _PaymentSummaryCard extends StatelessWidget {
           ),
           const SizedBox(width: NatiSpacing.sm),
           Text(
-            '${auction.ticketPriceEtb * bidTexts.length}.00 ${AuctionRules.currencyCode}',
+            freeTickets == bidTexts.length
+                ? 'FREE'
+                : '${auction.ticketPriceEtb * (bidTexts.length - freeTickets)}.00 ${AuctionRules.currencyCode}',
             style: NatiTypography.tabular(
               textTheme.titleLarge!.copyWith(
                 fontSize: 20,

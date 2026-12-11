@@ -305,5 +305,6 @@ BidEntry bidFromJson(Map<String, dynamic> j, ApiClient api) {
     wasPreviouslyUnique: j['wasPreviouslyUnique'] as bool? ?? false,
     statusUpdatedAt: updated == null ? null : DateTime.parse(updated).toLocal(),
     paymentMethodLabel: j['paymentMethodLabel'] as String? ?? '',
+    isFree: j['isFree'] as bool? ?? false,
   );
 }

@@ -18,6 +18,7 @@ import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
 import '../../domain/models/bid_entry.dart';
 import '../providers/bidding_providers.dart';
+import '../widgets/free_ticket_progress.dart';
 
 class MyBidsScreen extends ConsumerWidget {
   const MyBidsScreen({super.key});
@@ -44,7 +45,9 @@ class MyBidsScreen extends ConsumerWidget {
             ),
             _SheetDetailRow(
               label: 'Ticket Fee Paid',
-              value: '${bid.ticketPriceEtb}.00 ETB (${bid.paymentMethodLabel})',
+              value: bid.isFree
+                  ? 'FREE (every 10th ticket)'
+                  : '${bid.ticketPriceEtb}.00 ETB (${bid.paymentMethodLabel})',
             ),
             _SheetDetailRow(
               label: 'Accepted At',
@@ -493,6 +496,7 @@ class _BidHistoryCard extends StatelessWidget {
                           icon: _iconFor(bid.status),
                           compact: true,
                         ),
+                        if (bid.isFree) const FreeTicketChip(),
                         Text(
                           bid.status.isActive ? '• Live' : '• Closed',
                           style: textTheme.labelSmall?.copyWith(

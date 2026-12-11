@@ -16,6 +16,7 @@ import {
   type PaymentIntentRow,
 } from '../db/schema.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
+import { FREE_TICKET_EVERY, freeTicketsInOrder } from './loyalty.js';
 import { PaymentGateway, type SandboxOutcome } from './payment-gateway.js';
 
 /** Hosted checkouts that never completed stop holding their numbers after this long. */
@@ -150,18 +151,35 @@ export class BiddingService {
       const priceMinor = await this.assertAcceptingBids(input.auctionId);
       // Before any money moves. Rechecked under the lot's lock at issuance.
       await this.assertNotPickedYet(userId, input.auctionId, bidAmounts);
+      // Every 10th ticket on a lot is free; the price is fixed when the order is made.
+      const free = freeTicketsInOrder(await this.ticketsOwned(userId, input.auctionId), bidAmounts.length);
       intent = await this.createIntent(
         userId,
         key,
         input.auctionId,
         bidAmounts,
         input.paymentMethod,
-        priceMinor * bidAmounts.length,
+        priceMinor * (bidAmounts.length - free),
       );
       const savedAmounts = await this.bidAmountsForIntent(intent);
       if (intent.auctionId !== input.auctionId || !this.sameAmounts(savedAmounts, bidAmounts)) {
         throw appError(HttpStatus.CONFLICT, 'IDEMPOTENCY_KEY_REUSED', 'This idempotency key was used for a different ticket order.');
       }
+    }
+
+    // An order made only of free tickets needs no payment provider.
+    if (intent.amountMinor === 0 && intent.status === 'awaiting_provider') {
+      const [settled] = await this.db
+        .update(paymentIntents)
+        .set({
+          status: 'verified',
+          providerReference: `FREE-${intent.receiptId.split('-').pop()}`,
+          verifiedAt: new Date(),
+          failureReason: null,
+        })
+        .where(and(eq(paymentIntents.id, intent.id), eq(paymentIntents.status, 'awaiting_provider')))
+        .returning();
+      return this.issueOrFail((settled ?? intent).id);
     }
 
     if (!this.gateway.isSandbox && (intent.status === 'awaiting_provider' || intent.status === 'failed')) {
@@ -590,11 +608,9 @@ export class BiddingService {
           .where(inArray(bidEntries.id, flipped.map((b) => b.id)));
       }
 
-      const [prior] = await tx
-        .select({ id: bidEntries.id })
-        .from(bidEntries)
-        .where(and(eq(bidEntries.auctionId, auction.id), eq(bidEntries.userId, intent.userId)))
-        .limit(1);
+      const ownedBefore = await this.ticketsOwned(intent.userId, auction.id, tx);
+      const prior = ownedBefore > 0;
+      const freeInOrder = freeTicketsInOrder(ownedBefore, bidAmounts.length);
 
       const newBids: { amount: string; status: 'currently_unique' | 'duplicate'; ticketReference: string }[] = [];
       for (const amount of bidAmounts) {
@@ -634,13 +650,23 @@ export class BiddingService {
       }
 
       const notes: NewNotification[] = [
-        {
-          userId: intent.userId,
-          type: 'payment_success',
-          title: `${ticketPriceLabel(intent.amountMinor)} Payment Verified`,
-          body: `Receipt ${intent.receiptId} via ${PAYMENT_METHOD_LABELS[intent.method]} confirmed. ${bidAmounts.length} tickets issued for ${auction.title}.`,
-          auctionId: auction.id,
-        },
+        intent.amountMinor === 0
+          ? {
+              userId: intent.userId,
+              type: 'payment_success',
+              title: 'Free Ticket Issued',
+              body: `Your ${ordinal(ownedBefore + bidAmounts.length)} ticket on ${auction.title} is free. Every ${FREE_TICKET_EVERY}th ticket is on us.`,
+              auctionId: auction.id,
+            }
+          : {
+              userId: intent.userId,
+              type: 'payment_success',
+              title: `${ticketPriceLabel(intent.amountMinor)} Payment Verified`,
+              body:
+                `Receipt ${intent.receiptId} via ${PAYMENT_METHOD_LABELS[intent.method]} confirmed. ${bidAmounts.length} tickets issued for ${auction.title}.` +
+                (freeInOrder > 0 ? ` ${freeInOrder === 1 ? 'One ticket was' : `${freeInOrder} tickets were`} free.` : ''),
+              auctionId: auction.id,
+            },
         ...newBids.map((bid) => ({
           userId: intent.userId,
           type: 'bid_accepted' as const,
@@ -701,12 +727,27 @@ export class BiddingService {
           images: auctions.images,
           closesAt: auctions.closesAt,
         },
+        // Position among the member's tickets on this lot, in issue order.
+        ticketPosition: sql<number>`(
+          select count(*)::int from tickets t2
+          where t2.user_id = ${tickets.userId} and t2.auction_id = ${tickets.auctionId}
+            and cast(substring(t2.reference from 8) as bigint) <= cast(substring(${tickets.reference} from 8) as bigint)
+        )`,
       })
       .from(bidEntries)
       .innerJoin(tickets, eq(tickets.id, bidEntries.ticketId))
       .innerJoin(paymentIntents, eq(paymentIntents.id, tickets.paymentIntentId))
       .innerJoin(auctions, eq(auctions.id, bidEntries.auctionId))
       .$dynamic();
+  }
+
+  /** Tickets the member already holds on a lot (issued, not merely ordered). */
+  private async ticketsOwned(userId: string, auctionId: string, db: Database | Tx = this.db): Promise<number> {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(tickets)
+      .where(and(eq(tickets.userId, userId), eq(tickets.auctionId, auctionId)));
+    return row?.n ?? 0;
   }
 
   async myBids(userId: string) {
@@ -800,4 +841,11 @@ export class BiddingService {
       return updated;
     });
   }
+}
+
+/** 1st, 2nd, 3rd, 4th, ... 11th, 12th, 13th, 21st ... */
+function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 }

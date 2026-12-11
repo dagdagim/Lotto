@@ -41,6 +41,7 @@ class BidEntry extends Equatable {
     this.wasPreviouslyUnique = false,
     this.statusUpdatedAt,
     this.paymentMethodLabel = 'Telebirr',
+    this.isFree = false,
   });
 
   final String id;
@@ -57,6 +58,9 @@ class BidEntry extends Equatable {
   final bool wasPreviouslyUnique;
   final DateTime? statusUpdatedAt;
   final String paymentMethodLabel;
+
+  /// The member's 10th, 20th, ... ticket on this prize: it cost nothing.
+  final bool isFree;
 
   BidEntry copyWith({
     BidStatus? status,
@@ -78,6 +82,7 @@ class BidEntry extends Equatable {
       wasPreviouslyUnique: wasPreviouslyUnique ?? this.wasPreviouslyUnique,
       statusUpdatedAt: statusUpdatedAt ?? this.statusUpdatedAt,
       paymentMethodLabel: paymentMethodLabel,
+      isFree: isFree,
     );
   }
 
@@ -97,5 +102,6 @@ class BidEntry extends Equatable {
     wasPreviouslyUnique,
     statusUpdatedAt,
     paymentMethodLabel,
+    isFree,
   ];
 }

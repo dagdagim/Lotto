@@ -1,4 +1,5 @@
 import '../../../core/constants/auction_rules.dart';
+import '../../../core/constants/free_ticket_rule.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/utils/bid_amount.dart';
 import '../../auctions/data/auction_repository.dart';
@@ -230,16 +231,22 @@ class DemoBiddingRepository implements BiddingRepository {
       );
     }
 
+    // Every 10th ticket on a prize is free (same rule as the server).
+    final owned = _userBids.where((b) => b.auctionId == auction.id).length;
+    final freeCount = freeTicketsInOrder(owned, amounts.length);
+    final totalEtb = auction.ticketPriceEtb * (amounts.length - freeCount);
+
     onPhaseChanged?.call(PaymentVerificationPhase.creatingIntent);
     await Future<void>.delayed(const Duration(milliseconds: 220));
     onPhaseChanged?.call(PaymentVerificationPhase.awaitingProviderConfirmation);
     await Future<void>.delayed(const Duration(milliseconds: 350));
 
-    if (demoOutcome == SimulatedPaymentOutcome.providerDeclined) {
+    if (demoOutcome == SimulatedPaymentOutcome.providerDeclined &&
+        totalEtb > 0) {
       onPhaseChanged?.call(PaymentVerificationPhase.failed);
       throw PaymentFailure(
         message:
-            '${paymentMethod.title} did not confirm the ${auction.ticketPriceEtb * amounts.length} ETB payment request.',
+            '${paymentMethod.title} did not confirm the $totalEtb ETB payment request.',
         code: 'PROVIDER_DECLINED',
         recoveryHint:
             'No tickets were issued and no charge occurred. Check your balance or try another method.',
@@ -308,11 +315,14 @@ class DemoBiddingRepository implements BiddingRepository {
         ticketReference: ticketReferences[index],
         receiptId: receiptId,
         amount: amounts[index],
-        ticketPriceEtb: auction.ticketPriceEtb,
+        ticketPriceEtb: isFreeTicketPosition(owned + index + 1)
+            ? 0
+            : auction.ticketPriceEtb,
         status: statuses[index],
         submittedAt: now,
         auctionClosesAt: auction.closesAt,
         paymentMethodLabel: paymentMethod.title,
+        isFree: isFreeTicketPosition(owned + index + 1),
       ),
     );
 
@@ -328,7 +338,7 @@ class DemoBiddingRepository implements BiddingRepository {
         ticketReferences: ticketReferences,
         auctionId: auction.id,
         auctionTitle: auction.title,
-        amountPaidEtb: auction.ticketPriceEtb * amounts.length,
+        amountPaidEtb: totalEtb,
         paymentMethod: paymentMethod.title,
         status: ReceiptStatus.verified,
         issuedAt: now,
@@ -338,10 +348,13 @@ class DemoBiddingRepository implements BiddingRepository {
       AppNotification(
         id: 'notif_pay_${now.microsecondsSinceEpoch}',
         type: AppNotificationType.paymentSuccess,
-        title:
-            '${auction.ticketPriceEtb * amounts.length} ETB Payment Verified',
-        body:
-            'Receipt $receiptId via ${paymentMethod.title} confirmed. ${amounts.length} tickets issued for ${auction.title}.',
+        title: totalEtb == 0
+            ? 'Free Ticket Issued'
+            : '$totalEtb ETB Payment Verified',
+        body: totalEtb == 0
+            ? 'Every ${kFreeTicketEvery}th ticket on ${auction.title} is on us.'
+            : 'Receipt $receiptId via ${paymentMethod.title} confirmed. ${amounts.length} tickets issued for ${auction.title}.'
+                  '${freeCount > 0 ? ' $freeCount free.' : ''}',
         createdAt: now,
         auctionId: auction.id,
         ticketReference: ticketReferences.first,
@@ -367,7 +380,7 @@ class DemoBiddingRepository implements BiddingRepository {
       bids: entries,
       paymentReference: paymentRef,
       receiptId: receiptId,
-      totalPaidEtb: auction.ticketPriceEtb * amounts.length,
+      totalPaidEtb: totalEtb,
       idempotencyKey: idempotencyKey,
       verifiedAt: now,
       isDemoSimulated: true,

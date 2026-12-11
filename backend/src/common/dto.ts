@@ -9,6 +9,7 @@ import type {
 } from '../db/schema.js';
 import type { SafeAdmin, SafeUser } from '../auth/principal.js';
 import { canonicalAmount } from './money.js';
+import { isFreePosition } from '../bidding/loyalty.js';
 
 /** snake_case enum value -> the camelCase name the Flutter enums use. */
 export function camel(value: string): string {
@@ -114,6 +115,8 @@ export type BidJoinRow = {
   /** What this ticket actually cost. */
   paidMinor: number;
   auction: Pick<AuctionRow, 'id' | 'title' | 'images' | 'closesAt'>;
+  /** 1-based position among the member's tickets on this lot. */
+  ticketPosition?: number;
 };
 
 export function toBidDto(r: BidJoinRow) {
@@ -125,7 +128,10 @@ export function toBidDto(r: BidJoinRow) {
     ticketReference: r.ticketReference,
     receiptId: r.receiptId,
     amount: canonicalAmount(r.bid.amount),
-    ticketPriceEtb: r.paidMinor / 100,
+    ticketPriceEtb: isFreePosition(r.ticketPosition ?? 0) ? 0 : r.paidMinor / 100,
+    /** Every 10th ticket on a lot is free. */
+    isFree: isFreePosition(r.ticketPosition ?? 0),
+    ticketPosition: r.ticketPosition ?? null,
     status: r.bid.status.toUpperCase(),
     submittedAt: r.bid.createdAt,
     auctionClosesAt: r.auction.closesAt,

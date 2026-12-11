@@ -280,8 +280,10 @@ class BidSuccessScreen extends StatelessWidget {
                             ),
                             _ReceiptRow(
                               label: 'Paid',
-                              value:
-                                  '${result.totalPaidEtb}.00 ETB (${entry.paymentMethodLabel})',
+                              value: result.totalPaidEtb == 0
+                                  ? 'FREE (every 10th ticket)'
+                                  : '${result.totalPaidEtb}.00 ETB (${entry.paymentMethodLabel})'
+                                        '${result.bids.any((b) => b.isFree) ? ' · includes a free ticket' : ''}',
                             ),
                             _ReceiptRow(
                               label: 'Time',

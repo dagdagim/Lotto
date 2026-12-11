@@ -19,6 +19,7 @@ import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../../core/widgets/nati_status_badge.dart';
 import '../../../bidding/domain/models/bid_entry.dart';
 import '../../../bidding/presentation/providers/bidding_providers.dart';
+import '../../../bidding/presentation/widgets/free_ticket_progress.dart';
 import '../../domain/models/auction.dart';
 import '../providers/auction_providers.dart';
 
@@ -713,12 +714,17 @@ class _YourBidsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.natiColors;
     final textTheme = Theme.of(context).textTheme;
-    final bids =
-        (ref.watch(myBidsProvider).valueOrNull ?? const <BidEntry>[])
-            .where((b) => b.auctionId == auctionId)
-            .toList()
-          ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
-    if (bids.isEmpty) return const SizedBox.shrink();
+    final all = ref.watch(myBidsProvider).valueOrNull;
+    // Not signed in or not loaded yet: nothing to show.
+    if (all == null) return const SizedBox.shrink();
+    final bids = all.where((b) => b.auctionId == auctionId).toList()
+      ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+    if (bids.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.only(top: NatiSpacing.md),
+        child: FreeTicketProgress(owned: 0),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.only(top: NatiSpacing.md),
@@ -748,6 +754,8 @@ class _YourBidsCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 4),
+            FreeTicketProgress(owned: bids.length),
+            const SizedBox(height: 10),
             for (final (i, bid) in bids.indexed) ...[
               if (i > 0) Divider(height: 18, color: colors.border),
               Row(
@@ -763,11 +771,22 @@ class _YourBidsCard extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          'Ticket ${bid.ticketReference}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.textSecondary,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Ticket ${bid.ticketReference}',
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            if (bid.isFree) ...[
+                              const SizedBox(width: 6),
+                              const FreeTicketChip(),
+                            ],
+                          ],
                         ),
                       ],
                     ),
