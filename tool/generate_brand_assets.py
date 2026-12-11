@@ -8,6 +8,7 @@ vermilion dot (15% wide, 20% in from the top-right corner).
     dart run flutter_launcher_icons
     dart run flutter_native_splash:create
     python tool/generate_brand_assets.py --favicon   # after flutter_launcher_icons
+    python tool/generate_brand_assets.py --admin     # admin web tab and home-screen icons
 
 The first command also writes the Android notification icon (drawable-*/ic_stat_nati.png).
 
@@ -98,9 +99,29 @@ def notification_icons() -> None:
         print(f"wrote {render_path.relative_to(ROOT).as_posix()} ({size}x{size})")
 
 
+def admin_icons() -> None:
+    """Next.js admin (admin/src/app): tab favicon, PNG icon, and iOS home-screen icon."""
+    app = ROOT / "admin" / "src" / "app"
+    transparent = (0, 0, 0, 0)
+    big = 256 * SUPERSAMPLE
+    canvas = Image.new("RGBA", (big, big), transparent)
+    draw_mark(canvas, big, big / 2, big / 2, with_tile=True, radius=0.22)
+    tile = canvas.resize((256, 256), Image.LANCZOS)
+    tile.save(app / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    print("wrote admin/src/app/favicon.ico (16-64)")
+    render_to(app / "icon.png", 512, background=transparent, tile_fraction=1.0, with_tile=True, radius=0.22)
+    # iOS rounds the corners itself and shows transparency as black: full-bleed ink.
+    render_to(app / "apple-icon.png", 180, background=INK, tile_fraction=1.0, with_tile=False)
+
+
 def favicon() -> None:
     render_to(ROOT / "web" / "favicon.png", 64, background=INK, tile_fraction=1.0, with_tile=False)
 
 
 if __name__ == "__main__":
-    favicon() if "--favicon" in sys.argv else main()
+    if "--admin" in sys.argv:
+        admin_icons()
+    elif "--favicon" in sys.argv:
+        favicon()
+    else:
+        main()
