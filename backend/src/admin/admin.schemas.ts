@@ -76,6 +76,13 @@ export const paymentsQuerySchema = z.object({
 });
 export const refundSchema = z.object({ reason: z.string().trim().min(3).max(300) });
 
+export const depositsQuerySchema = z.object({
+  ...page,
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+});
+export const approveDepositSchema = z.object({ amountEtb: z.number().positive().max(100_000).optional() });
+export const rejectDepositSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+
 export const bidsQuerySchema = z.object({
   ...page,
   auctionId: z.string().optional(),

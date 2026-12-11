@@ -26,6 +26,7 @@ const PREFIX: Record<PaymentIntentRow['method'], string> = {
   cbe_birr: 'CBEBIRR',
   chapa: 'CHAPA',
   bank_card: 'CARD',
+  wallet: 'WALLET',
 };
 
 /**
@@ -88,6 +89,13 @@ export class PaymentGateway {
       process.env[`PAYMENT_PROVIDER_${method.toUpperCase()}`] ?? process.env.PAYMENT_PROVIDER_DEFAULT ?? 'chapa';
     if (!isProviderName(configured)) throw new Error(`Unknown payment provider "${configured}" for ${method}`);
     return configured;
+  }
+
+  /** True when the provider for this method holds test keys (Chapa: CHASECK_TEST-...). */
+  isTestMode(method: PaymentIntentRow['method']): boolean {
+    const provider = this.providerFor(method);
+    const key = PROVIDERS[provider].secretKey() ?? '';
+    return provider === 'chapa' && /^CHASECK_TEST/i.test(key);
   }
 
   /** Sandbox only: settles the charge on the spot. */

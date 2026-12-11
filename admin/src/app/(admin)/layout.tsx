@@ -27,6 +27,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
     {
       title: "Money",
       items: [
+        { href: "/deposits", label: "Wallet deposits", badge: k?.pendingDeposits },
         { href: "/payments", label: "Payments", badge: k?.pendingReconciliation },
         { href: "/profitability", label: "Profitability" },
         { href: "/bids", label: "Bids" },

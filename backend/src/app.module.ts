@@ -16,6 +16,7 @@ import { LifecycleModule } from './lifecycle/lifecycle.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { SupportModule } from './support/support.module.js';
 import { UsersModule } from './users/users.module.js';
+import { WalletModule } from './wallet/wallet.module.js';
 import { WinnersModule } from './winners/winners.module.js';
 
 @Module({
@@ -40,6 +41,7 @@ import { WinnersModule } from './winners/winners.module.js';
     AuthModule,
     UsersModule,
     AuctionsModule,
+    WalletModule,
     BiddingModule,
     NotificationsModule,
     LifecycleModule,

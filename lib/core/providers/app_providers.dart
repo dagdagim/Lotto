@@ -8,6 +8,7 @@ import '../../features/bidding/data/bidding_repository.dart';
 import '../../features/notifications/data/notifications_repository.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/support/data/support_repository.dart';
+import '../../features/wallet/data/wallet_repository.dart';
 import '../../features/winners/data/winners_repository.dart';
 import '../config/app_config.dart';
 import '../../features/auctions/data/api_auction_repository.dart';
@@ -140,4 +141,15 @@ final supportRepositoryProvider = Provider<SupportRepository>((ref) {
     return ApiSupportRepository(ref.watch(apiClientProvider));
   }
   return DemoSupportRepository();
+});
+
+final demoWalletRepositoryProvider = Provider<DemoWalletRepository>((ref) {
+  return DemoWalletRepository();
+});
+
+final walletRepositoryProvider = Provider<WalletRepository>((ref) {
+  if (ref.watch(useRemoteApiProvider)) {
+    return ApiWalletRepository(ref.watch(apiClientProvider));
+  }
+  return ref.watch(demoWalletRepositoryProvider);
 });

@@ -22,6 +22,8 @@ import '../../features/profile/presentation/screens/legal_document_screen.dart';
 import '../../features/profile/presentation/screens/payment_history_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/support/presentation/screens/support_screen.dart';
+import '../../features/wallet/presentation/screens/deposit_screen.dart';
+import '../../features/wallet/presentation/screens/wallet_screen.dart';
 import '../../features/winners/presentation/screens/winners_screen.dart';
 import '../theme/nati_colors.dart';
 import '../theme/nati_spacing.dart';
@@ -170,6 +172,22 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/support',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: '/wallet',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const WalletScreen(),
+        routes: [
+          GoRoute(
+            path: 'deposit',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (context, state) => DepositScreen(
+              suggestedAmountEtb: int.tryParse(
+                state.uri.queryParameters['amount'] ?? '',
+              ),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/profile/payments',

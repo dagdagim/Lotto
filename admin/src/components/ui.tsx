@@ -144,6 +144,9 @@ const STATUS_TONES: Record<string, Tone> = {
   collected: "ok",
   unverified: "neutral",
   pending_review: "warn",
+  pending: "accent",
+  approved: "ok",
+  rejected: "bad",
 };
 
 export function StatusBadge({ status }: { status: string }) {

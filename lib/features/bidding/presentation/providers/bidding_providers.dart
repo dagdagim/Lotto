@@ -8,6 +8,8 @@ import '../../../auctions/domain/models/auction.dart';
 import '../../../auctions/presentation/providers/auction_providers.dart';
 import '../../../notifications/presentation/providers/notifications_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../../wallet/data/wallet_repository.dart';
+import '../../../wallet/presentation/providers/wallet_providers.dart';
 import '../../data/bidding_repository.dart';
 import '../../domain/models/bid_entry.dart';
 import '../../domain/models/payment_intent.dart';
@@ -78,7 +80,7 @@ final filteredMyBidsProvider = Provider<AsyncValue<List<BidEntry>>>((ref) {
 class CheckoutState extends Equatable {
   const CheckoutState({
     this.phase = PaymentVerificationPhase.idle,
-    this.selectedMethod = PaymentProviderMethod.chapa,
+    this.selectedMethod = PaymentProviderMethod.wallet,
     this.idempotencyKey,
     this.requestFingerprint,
     this.result,
@@ -182,6 +184,11 @@ class CheckoutController extends AutoDisposeNotifier<CheckoutState> {
             },
           );
 
+      final wallet = ref.read(walletRepositoryProvider);
+      if (state.selectedMethod == PaymentProviderMethod.wallet &&
+          wallet is DemoWalletRepository) {
+        wallet.spend(outcome.totalPaidEtb.toDouble());
+      }
       await _refreshAfterPayment();
 
       state = state.copyWith(
@@ -248,6 +255,7 @@ class CheckoutController extends AutoDisposeNotifier<CheckoutState> {
     ref.read(auctionsProvider.notifier).refresh(),
     ref.read(notificationsProvider.notifier).refresh(),
     ref.read(paymentHistoryProvider.notifier).refresh(),
+    ref.read(walletProvider.notifier).refresh(),
   ]);
 }
 

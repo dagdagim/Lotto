@@ -74,7 +74,7 @@ void main() {
 
     expect(find.text('2 Tickets Issued & Bids Accepted'), findsOneWidget);
     expect(find.text('Your tickets'), findsOneWidget);
-    expect(find.text('100.00 ETB (Chapa Instant Pay)'), findsOneWidget);
+    expect(find.text('100.00 ETB (Nati Wallet)'), findsOneWidget);
   });
 
   testWidgets('ten ticket inputs remain compact and respect the limit', (

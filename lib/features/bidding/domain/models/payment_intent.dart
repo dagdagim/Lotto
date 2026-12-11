@@ -4,26 +4,28 @@ import '../../../../core/utils/bid_amount.dart';
 import 'bid_entry.dart';
 
 enum PaymentProviderMethod {
+  wallet,
   telebirr,
   cbeBirr,
   chapa,
   bankCard;
 
   String get title => switch (this) {
+    PaymentProviderMethod.wallet => 'Nati Wallet',
     PaymentProviderMethod.telebirr => 'Telebirr',
     PaymentProviderMethod.cbeBirr => 'CBE Birr',
     PaymentProviderMethod.chapa => 'Chapa Instant Pay',
     PaymentProviderMethod.bankCard => 'Visa / Mastercard',
   };
 
-  /// Telebirr and CBE Birr direct (MeskelPay) are not live yet; on live
-  /// servers they show as "Coming soon". Chapa and cards go through Chapa,
-  /// whose page also offers Telebirr, CBE Birr, M-Pesa and banks.
-  bool get comingSoon =>
-      this == PaymentProviderMethod.telebirr ||
-      this == PaymentProviderMethod.cbeBirr;
+  /// Until the payment providers go live, tickets are paid from the Nati
+  /// Wallet (topped up by Telebirr / CBE transfer and approved by an admin).
+  /// Chapa and cards run on Chapa test keys, so they show as "Coming soon"
+  /// on live servers, like Telebirr and CBE Birr direct.
+  bool get comingSoon => this != PaymentProviderMethod.wallet;
 
   String get subtitle => switch (this) {
+    PaymentProviderMethod.wallet => 'Pay from your wallet balance',
     PaymentProviderMethod.telebirr => 'Instant mobile money authorization',
     PaymentProviderMethod.cbeBirr => 'Commercial Bank of Ethiopia mobile',
     PaymentProviderMethod.chapa => 'Local Ethiopian banks & wallets',

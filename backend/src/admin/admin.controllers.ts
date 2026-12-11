@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -31,6 +32,7 @@ import { appError } from '../common/errors.js';
 import type { Database } from '../db/database.js';
 import { admins } from '../db/schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { WalletService } from '../wallet/wallet.service.js';
 import { AdminAuctionsService } from './admin-auctions.service.js';
 import { AdminOpsService } from './admin-ops.service.js';
 import * as s from './admin.schemas.js';
@@ -89,11 +91,15 @@ export class AdminAuthController {
 @AdminOnly()
 @Controller('admin/dashboard')
 export class AdminDashboardController {
-  constructor(private readonly ops: AdminOpsService) {}
+  constructor(
+    private readonly ops: AdminOpsService,
+    private readonly wallet: WalletService,
+  ) {}
 
   @Get()
-  dashboard() {
-    return this.ops.dashboard();
+  async dashboard() {
+    const [dash, pendingDeposits] = await Promise.all([this.ops.dashboard(), this.wallet.pendingCount()]);
+    return { ...dash, kpis: { ...dash.kpis, pendingDeposits } };
   }
 }
 
@@ -426,5 +432,59 @@ export class AdminAccountsController {
   @Get('audit-logs')
   auditLogs(@Query({ schema: s.auditQuerySchema }) q: z.infer<typeof s.auditQuerySchema>) {
     return this.audit.list(q);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Nati Wallet deposits (manual Telebirr / CBE top-ups)
+// ---------------------------------------------------------------------------
+
+@AdminOnly()
+@Controller('admin/wallet')
+export class AdminWalletController {
+  constructor(
+    private readonly wallet: WalletService,
+    private readonly audit: AuditService,
+  ) {}
+
+  @Get('deposits')
+  deposits(@Query({ schema: s.depositsQuerySchema }) q: z.infer<typeof s.depositsQuerySchema>) {
+    return this.wallet.listDeposits(q);
+  }
+
+  /** The member's transfer screenshot, for the reviewer only. */
+  @Get('deposits/:id/screenshot')
+  async screenshot(@Param('id') id: string) {
+    const shot = await this.wallet.screenshot(id);
+    return new StreamableFile(shot.data, { type: shot.mime, disposition: 'inline' });
+  }
+
+  @AdminOnly('super_admin', 'operator')
+  @Post('deposits/:id/approve')
+  @HttpCode(200)
+  async approve(
+    @CurrentUser() me: Admin,
+    @Param('id') id: string,
+    @Body({ schema: s.approveDepositSchema }) body: z.infer<typeof s.approveDepositSchema>,
+  ) {
+    const deposit = await this.wallet.approve(id, me.id, body.amountEtb);
+    await this.audit.log(me.id, 'wallet.deposit_approve', 'wallet_deposit', id, {
+      claimedEtb: deposit.amountEtb,
+      creditedEtb: deposit.approvedAmountEtb,
+    });
+    return deposit;
+  }
+
+  @AdminOnly('super_admin', 'operator')
+  @Post('deposits/:id/reject')
+  @HttpCode(200)
+  async reject(
+    @CurrentUser() me: Admin,
+    @Param('id') id: string,
+    @Body({ schema: s.rejectDepositSchema }) body: z.infer<typeof s.rejectDepositSchema>,
+  ) {
+    const deposit = await this.wallet.reject(id, me.id, body.reason);
+    await this.audit.log(me.id, 'wallet.deposit_reject', 'wallet_deposit', id, { reason: body.reason });
+    return deposit;
   }
 }

@@ -128,3 +128,18 @@ describe('PaymentGateway', () => {
     expect(localPhone(null)).toBeUndefined();
   });
 });
+
+describe('isTestMode', () => {
+  it('flags methods served by Chapa while it holds a test key', () => {
+    const gateway = new PaymentGateway();
+    expect(gateway.isTestMode('chapa')).toBe(true);
+    expect(gateway.isTestMode('bank_card')).toBe(true);
+    process.env.CHAPA_SECRET_KEY = 'CHASECK-live-key';
+    expect(gateway.isTestMode('chapa')).toBe(false);
+  });
+
+  it('does not flag a method routed to MeskelPay', () => {
+    process.env.PAYMENT_PROVIDER_TELEBIRR = 'meskelpay';
+    expect(new PaymentGateway().isTestMode('telebirr')).toBe(false);
+  });
+});

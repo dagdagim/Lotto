@@ -15,6 +15,8 @@ import '../../../../core/widgets/nati_status_badge.dart';
 import '../../../auth/domain/models/user_profile.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../../core/push/push_gate.dart';
+import '../../../wallet/domain/models/wallet.dart';
+import '../../../wallet/presentation/providers/wallet_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -311,9 +313,22 @@ class ProfileScreen extends ConsumerWidget {
                         child: Column(
                           children: [
                             _ProfileActionTile(
+                              icon: LucideIcons.wallet,
+                              title: 'Nati Wallet',
+                              subtitle: switch (ref
+                                  .watch(walletProvider)
+                                  .valueOrNull) {
+                                final w? =>
+                                  'Balance ${formatEtb(w.balanceEtb)} ETB · Add money',
+                                null => 'Add money by Telebirr or CBE',
+                              },
+                              onTap: () => context.push('/wallet'),
+                            ),
+                            Divider(color: colors.border),
+                            _ProfileActionTile(
                               icon: LucideIcons.receipt,
                               title: 'Payment History & Receipts',
-                              subtitle: 'Telebirr, CBE Birr & Chapa receipts',
+                              subtitle: 'Wallet, Telebirr & CBE receipts',
                               onTap: () => context.push('/profile/payments'),
                             ),
                             Divider(color: colors.border),

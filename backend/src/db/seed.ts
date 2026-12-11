@@ -261,7 +261,7 @@ async function main() {
   async function place(auctionId: string, userId: string, minor: number, when: Date, method = pick(methods)) {
     const [r, t] = [await nextval('receipt_ref_seq'), await nextval('ticket_ref_seq')];
     const intentId = newId('pay');
-    const prefix = { telebirr: 'TELEBIRR', cbe_birr: 'CBEBIRR', chapa: 'CHAPA', bank_card: 'CARD' }[method];
+    const prefix = { telebirr: 'TELEBIRR', cbe_birr: 'CBEBIRR', chapa: 'CHAPA', bank_card: 'CARD', wallet: 'WALLET' }[method];
     await db.insert(paymentIntents).values({
       id: intentId, userId, auctionId, idempotencyKey: `seed_${intentId}`, method, amountMinor: 5000,
       bidAmount: formatMinor(minor), status: 'verified', receiptId: `RCP-2026-${r}`,

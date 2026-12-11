@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  bytea,
   check,
   index,
   integer,
@@ -43,7 +44,11 @@ export const auctionStatus = pgEnum('auction_status', [
   'completed',
   'cancelled',
 ]);
-export const paymentMethod = pgEnum('payment_method', ['telebirr', 'cbe_birr', 'chapa', 'bank_card']);
+export const paymentMethod = pgEnum('payment_method', ['telebirr', 'cbe_birr', 'chapa', 'bank_card', 'wallet']);
+/** Where a member sent the money for a manual wallet top-up. */
+export const depositChannel = pgEnum('deposit_channel', ['telebirr', 'cbe']);
+export const depositStatus = pgEnum('deposit_status', ['pending', 'approved', 'rejected']);
+export const walletEntryKind = pgEnum('wallet_entry_kind', ['deposit', 'ticket_purchase', 'refund']);
 export const paymentStatus = pgEnum('payment_status', [
   'awaiting_provider',
   'verified',
@@ -105,9 +110,14 @@ export const users = pgTable(
     notifyPayments: boolean('notify_payments').notNull().default(true),
     status: userStatus().notNull().default('active'),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    /** Nati Wallet balance in santim; moves only together with a wallet_ledger row. */
+    walletBalanceMinor: integer('wallet_balance_minor').notNull().default(0),
     ...timestamps,
   },
-  (t) => [index('users_created_idx').on(t.createdAt)],
+  (t) => [
+    index('users_created_idx').on(t.createdAt),
+    check('users_wallet_balance_non_negative', sql`${t.walletBalanceMinor} >= 0`),
+  ],
 );
 
 export const admins = pgTable('admins', {
@@ -318,6 +328,69 @@ export const bidEntries = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Nati Wallet: manual top-ups approved by an admin, spent on tickets
+// ---------------------------------------------------------------------------
+
+export const walletDeposits = pgTable(
+  'wallet_deposits',
+  {
+    id: text().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    channel: depositChannel().notNull(),
+    /** What the member says they sent. */
+    amountMinor: integer('amount_minor').notNull(),
+    /** What the admin credited after checking the transfer. */
+    approvedAmountMinor: integer('approved_amount_minor'),
+    transactionId: text('transaction_id'),
+    screenshot: bytea(),
+    screenshotMime: text('screenshot_mime'),
+    status: depositStatus().notNull().default('pending'),
+    rejectionReason: text('rejection_reason'),
+    reviewedBy: text('reviewed_by').references(() => admins.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('wallet_deposits_status_idx').on(t.status, t.createdAt),
+    index('wallet_deposits_user_idx').on(t.userId, t.createdAt),
+    // One transfer can't be claimed twice (a rejected claim frees it).
+    uniqueIndex('wallet_deposits_txn_uq')
+      .on(t.channel, sql`lower(${t.transactionId})`)
+      .where(sql`${t.transactionId} is not null and ${t.status} <> 'rejected'`),
+    check('wallet_deposits_amount_positive', sql`${t.amountMinor} > 0`),
+    check('wallet_deposits_has_proof', sql`${t.transactionId} is not null or ${t.screenshot} is not null`),
+  ],
+);
+
+export const walletLedger = pgTable(
+  'wallet_ledger',
+  {
+    id: text().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: walletEntryKind().notNull(),
+    /** Positive for money in, negative for money out. */
+    deltaMinor: integer('delta_minor').notNull(),
+    balanceAfterMinor: integer('balance_after_minor').notNull(),
+    depositId: text('deposit_id').references(() => walletDeposits.id),
+    paymentIntentId: text('payment_intent_id').references(() => paymentIntents.id),
+    note: text().notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('wallet_ledger_user_idx').on(t.userId, t.createdAt),
+    // Each deposit is credited once; each order is charged once and refunded once.
+    uniqueIndex('wallet_ledger_deposit_uq').on(t.depositId).where(sql`${t.depositId} is not null`),
+    uniqueIndex('wallet_ledger_intent_kind_uq')
+      .on(t.paymentIntentId, t.kind)
+      .where(sql`${t.paymentIntentId} is not null`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Results, messaging, support
 // ---------------------------------------------------------------------------
 
@@ -419,3 +492,5 @@ export type NotificationRow = typeof notifications.$inferSelect;
 export type SupportTicketRow = typeof supportTickets.$inferSelect;
 export type WinnerRow = typeof winners.$inferSelect;
 export type FaqRow = typeof faqs.$inferSelect;
+export type WalletDepositRow = typeof walletDeposits.$inferSelect;
+export type WalletLedgerRow = typeof walletLedger.$inferSelect;

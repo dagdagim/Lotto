@@ -52,6 +52,7 @@ export type Dashboard = {
     revenueTodayEtb: number;
     ticketsToday: number;
     pendingReconciliation: number;
+    pendingDeposits?: number;
     openSupportTickets: number;
     winnersPendingAudit: number;
   };
@@ -182,4 +183,21 @@ export type AuditLog = {
   createdAt: string;
   adminEmail: string | null;
   adminName: string | null;
+};
+
+export type Deposit = {
+  id: string;
+  channel: "telebirr" | "cbe";
+  amountEtb: number;
+  approvedAmountEtb: number | null;
+  transactionId: string | null;
+  hasScreenshot: boolean;
+  status: "pending" | "approved" | "rejected";
+  rejectionReason: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  userId: string;
+  userName: string;
+  userPhone: string;
+  userBalanceEtb: number;
 };

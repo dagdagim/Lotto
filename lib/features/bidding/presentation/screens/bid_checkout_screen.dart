@@ -19,6 +19,8 @@ import '../../../../core/widgets/nati_empty_state.dart';
 import '../../../../core/widgets/nati_skeleton.dart';
 import '../../../auctions/domain/models/auction.dart';
 import '../../../auctions/presentation/providers/auction_providers.dart';
+import '../../../wallet/domain/models/wallet.dart';
+import '../../../wallet/presentation/providers/wallet_providers.dart';
 import '../../data/bidding_repository.dart';
 import '../../domain/models/payment_intent.dart';
 import '../providers/bidding_providers.dart';
@@ -94,6 +96,17 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
     }
   }
 
+  /// Opens "Add money" with what's missing (at least the smallest deposit).
+  Future<void> _addMoney(int missingEtb) async {
+    final minimum =
+        ref.read(walletProvider).valueOrNull?.minDepositEtb.ceil() ?? 10;
+    final amount = missingEtb < minimum ? minimum : missingEtb;
+    await context.push('/wallet/deposit?amount=$amount');
+    if (!mounted) return;
+    await ref.read(walletProvider.notifier).refresh();
+    ref.read(checkoutControllerProvider.notifier).resetFlow();
+  }
+
   Set<BidAmount> _occupiedAmounts(int index, Set<BidAmount> alreadyPicked) {
     final occupied = {...alreadyPicked};
     for (var i = 0; i < _bidControllers.length; i++) {
@@ -136,6 +149,21 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
     final picked = heldHere.map((b) => b.amount).toSet();
     final ownedHere = heldHere.length;
     final freeInOrder = freeTicketsInOrder(ownedHere, _bidControllers.length);
+    final wallet = ref.watch(walletProvider);
+    final ticketPrice =
+        ref
+            .watch(auctionByIdProvider(widget.auctionId))
+            .valueOrNull
+            ?.ticketPriceEtb ??
+        0;
+    final dueEtb = ticketPrice * (_bidControllers.length - freeInOrder);
+    final balance = wallet.valueOrNull?.balanceEtb;
+    final payingByWallet =
+        checkoutState.selectedMethod == PaymentProviderMethod.wallet;
+    // Whole birr still missing for this order (0 when the wallet covers it).
+    final missingEtb = payingByWallet && balance != null && balance < dueEtb
+        ? (dueEtb - balance).ceil()
+        : 0;
 
     return PopScope(
       canPop: !checkoutState.isProcessing,
@@ -369,6 +397,19 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                                 style: textTheme.titleMedium,
                               ),
                               const SizedBox(height: NatiSpacing.xs),
+                              _WalletMethodCard(
+                                wallet: wallet.valueOrNull,
+                                selected:
+                                    checkoutState.selectedMethod ==
+                                    PaymentProviderMethod.wallet,
+                                enabled: !checkoutState.isProcessing,
+                                dueEtb: dueEtb,
+                                onTap: () => ref
+                                    .read(checkoutControllerProvider.notifier)
+                                    .selectMethod(PaymentProviderMethod.wallet),
+                                onAddMoney: () => _addMoney(missingEtb),
+                              ),
+                              const SizedBox(height: NatiSpacing.xs),
                               GridView.count(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
@@ -376,27 +417,33 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                                 mainAxisSpacing: NatiSpacing.xs,
                                 crossAxisSpacing: NatiSpacing.xs,
                                 childAspectRatio: 2.7,
-                                children: PaymentProviderMethod.values.map((
-                                  method,
-                                ) {
-                                  final selected =
-                                      checkoutState.selectedMethod == method;
-                                  final comingSoon =
-                                      method.comingSoon && !config.useDemoData;
-                                  return _CompactMethodCard(
-                                    method: method,
-                                    selected: selected && !comingSoon,
-                                    comingSoon: comingSoon,
-                                    enabled:
-                                        !checkoutState.isProcessing &&
-                                        !comingSoon,
-                                    onTap: () => ref
-                                        .read(
-                                          checkoutControllerProvider.notifier,
-                                        )
-                                        .selectMethod(method),
-                                  );
-                                }).toList(),
+                                children: PaymentProviderMethod.values
+                                    .where(
+                                      (m) => m != PaymentProviderMethod.wallet,
+                                    )
+                                    .map((method) {
+                                      final selected =
+                                          checkoutState.selectedMethod ==
+                                          method;
+                                      final comingSoon =
+                                          method.comingSoon &&
+                                          !config.useDemoData;
+                                      return _CompactMethodCard(
+                                        method: method,
+                                        selected: selected && !comingSoon,
+                                        comingSoon: comingSoon,
+                                        enabled:
+                                            !checkoutState.isProcessing &&
+                                            !comingSoon,
+                                        onTap: () => ref
+                                            .read(
+                                              checkoutControllerProvider
+                                                  .notifier,
+                                            )
+                                            .selectMethod(method),
+                                      );
+                                    })
+                                    .toList(),
                               ),
                               const SizedBox(height: NatiSpacing.md),
                               _PaymentSummaryCard(
@@ -427,17 +474,28 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
                                 ),
                               ],
                               const SizedBox(height: NatiSpacing.md),
-                              NatiButton(
-                                label: freeInOrder == _bidControllers.length
-                                    ? 'Get Free Ticket'
-                                    : 'Pay ${auction.ticketPriceEtb * (_bidControllers.length - freeInOrder)} ${AuctionRules.currencyCode}',
-                                variant: NatiButtonVariant.primary,
-                                icon: freeInOrder == _bidControllers.length
-                                    ? LucideIcons.gift
-                                    : LucideIcons.lock,
-                                isLoading: checkoutState.isProcessing,
-                                onPressed: () => _submitPayment(auction),
-                              ),
+                              if (missingEtb > 0)
+                                NatiButton(
+                                  label:
+                                      'Add $missingEtb ${AuctionRules.currencyCode} to Wallet',
+                                  variant: NatiButtonVariant.primary,
+                                  icon: LucideIcons.wallet,
+                                  onPressed: checkoutState.isProcessing
+                                      ? null
+                                      : () => _addMoney(missingEtb),
+                                )
+                              else
+                                NatiButton(
+                                  label: freeInOrder == _bidControllers.length
+                                      ? 'Get Free Ticket'
+                                      : 'Pay ${auction.ticketPriceEtb * (_bidControllers.length - freeInOrder)} ${AuctionRules.currencyCode}',
+                                  variant: NatiButtonVariant.primary,
+                                  icon: freeInOrder == _bidControllers.length
+                                      ? LucideIcons.gift
+                                      : LucideIcons.lock,
+                                  isLoading: checkoutState.isProcessing,
+                                  onPressed: () => _submitPayment(auction),
+                                ),
                               if (config.useDemoData) ...[
                                 const SizedBox(height: NatiSpacing.sm),
                                 _CompactDemoToggle(
@@ -464,6 +522,91 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
   }
 }
 
+/// Nati Wallet: the way to pay until the payment providers go live.
+class _WalletMethodCard extends StatelessWidget {
+  const _WalletMethodCard({
+    required this.wallet,
+    required this.selected,
+    required this.enabled,
+    required this.dueEtb,
+    required this.onTap,
+    required this.onAddMoney,
+  });
+
+  final WalletSummary? wallet;
+  final bool selected;
+  final bool enabled;
+  final int dueEtb;
+  final VoidCallback onTap;
+  final VoidCallback onAddMoney;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.natiColors;
+    final textTheme = Theme.of(context).textTheme;
+    final balance = wallet?.balanceEtb;
+    final short = balance != null && balance < dueEtb;
+    final pending = wallet?.pendingEtb ?? 0;
+    final fg = selected ? colors.onAccentTint : colors.textPrimary;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: balance == null
+          ? 'Nati Wallet'
+          : 'Nati Wallet, balance ${formatEtb(balance)} birr',
+      child: NatiCard(
+        onTap: enabled ? onTap : null,
+        elevated: false,
+        backgroundColor: selected ? colors.accentTint : colors.surface,
+        borderColor: selected ? colors.accent : colors.border,
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        child: Row(
+          children: [
+            Icon(
+              LucideIcons.wallet,
+              size: 20,
+              color: selected ? colors.onAccentTint : colors.textSecondary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Nati Wallet',
+                    style: textTheme.labelLarge?.copyWith(color: fg),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    balance == null
+                        ? 'Loading balance…'
+                        : 'Balance ${formatEtb(balance)} ETB'
+                              '${pending > 0 ? ' · ${formatEtb(pending)} ETB pending' : ''}',
+                    style: NatiTypography.tabular(
+                      textTheme.bodySmall!.copyWith(
+                        color: short && selected
+                            ? colors.dangerText
+                            : colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
+              onPressed: enabled ? onAddMoney : null,
+              icon: const Icon(LucideIcons.plus, size: 16),
+              label: const Text('Add money'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CompactMethodCard extends StatelessWidget {
   const _CompactMethodCard({
     required this.method,
@@ -480,6 +623,7 @@ class _CompactMethodCard extends StatelessWidget {
   final bool comingSoon;
 
   IconData _iconFor(PaymentProviderMethod m) => switch (m) {
+    PaymentProviderMethod.wallet => LucideIcons.wallet,
     PaymentProviderMethod.telebirr => LucideIcons.smartphone,
     PaymentProviderMethod.cbeBirr => LucideIcons.landmark,
     PaymentProviderMethod.chapa => LucideIcons.zap,

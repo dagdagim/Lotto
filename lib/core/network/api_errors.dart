@@ -38,6 +38,8 @@ AppFailure mapApiError(Object error) {
       );
     case 'PROVIDER_DECLINED':
     case 'PAYMENT_REFUNDED':
+    case 'INSUFFICIENT_WALLET_BALANCE':
+    case 'PAYMENT_METHOD_UNAVAILABLE':
       return PaymentFailure(message: message, code: code, recoveryHint: hint);
     case 'RECONCILIATION_PENDING':
       return PaymentFailure(

@@ -14,14 +14,14 @@ import { isProviderName, PaymentGateway, type ProviderName, type SandboxOutcome 
 
 const checkoutSchema = z.object({
   bidAmount: z.string().trim(),
-  paymentMethod: z.enum(['telebirr', 'cbeBirr', 'chapa', 'bankCard']),
+  paymentMethod: z.enum(['telebirr', 'cbeBirr', 'chapa', 'bankCard', 'wallet']),
   /** Where the payment page sends the member back to; older apps omit it. */
   client: z.enum(['app', 'web']).optional(),
 });
 
 const checkoutBidsSchema = z.object({
   bidAmounts: z.array(z.string().trim()).min(2).max(10),
-  paymentMethod: z.enum(['telebirr', 'cbeBirr', 'chapa', 'bankCard']),
+  paymentMethod: z.enum(['telebirr', 'cbeBirr', 'chapa', 'bankCard', 'wallet']),
   client: z.enum(['app', 'web']).optional(),
 });
 

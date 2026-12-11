@@ -16,6 +16,7 @@ import {
   type PaymentIntentRow,
 } from '../db/schema.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
+import { WalletService } from '../wallet/wallet.service.js';
 import { FREE_TICKET_EVERY, freeTicketsInOrder } from './loyalty.js';
 import { PaymentGateway, type SandboxOutcome } from './payment-gateway.js';
 
@@ -90,6 +91,7 @@ export class BiddingService {
     @InjectDrizzle() private readonly db: Database,
     private readonly gateway: PaymentGateway,
     private readonly notifications: NotificationsService,
+    private readonly wallet: WalletService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -148,11 +150,17 @@ export class BiddingService {
       }
       if (intent.status === 'reconciliation_pending') throw this.reconciliationError();
     } else {
+      this.assertMethodAvailable(input.paymentMethod);
       const priceMinor = await this.assertAcceptingBids(input.auctionId);
       // Before any money moves. Rechecked under the lot's lock at issuance.
       await this.assertNotPickedYet(userId, input.auctionId, bidAmounts);
       // Every 10th ticket on a lot is free; the price is fixed when the order is made.
       const free = freeTicketsInOrder(await this.ticketsOwned(userId, input.auctionId), bidAmounts.length);
+      const dueMinor = priceMinor * (bidAmounts.length - free);
+      if (input.paymentMethod === 'wallet' && dueMinor > 0) {
+        const balance = await this.wallet.balanceMinor(userId);
+        if (balance < dueMinor) throw insufficientBalance(balance, dueMinor);
+      }
       intent = await this.createIntent(
         userId,
         key,
@@ -180,6 +188,11 @@ export class BiddingService {
         .where(and(eq(paymentIntents.id, intent.id), eq(paymentIntents.status, 'awaiting_provider')))
         .returning();
       return this.issueOrFail((settled ?? intent).id);
+    }
+
+    if (intent.method === 'wallet' && (intent.status === 'awaiting_provider' || intent.status === 'failed')) {
+      await this.payFromWallet(intent);
+      return this.issueOrFail(intent.id);
     }
 
     if (!this.gateway.isSandbox && (intent.status === 'awaiting_provider' || intent.status === 'failed')) {
@@ -210,6 +223,57 @@ export class BiddingService {
     }
 
     return this.issueOrFail(intent.id);
+  }
+
+  // -------------------------------------------------------------------------
+  // Nati Wallet
+  // -------------------------------------------------------------------------
+
+  /**
+   * Takes the order's price from the member's wallet and marks it paid, in
+   * one transaction. A concurrent request for the same order finds it already
+   * paid and charges nothing.
+   */
+  private async payFromWallet(intent: PaymentIntentRow): Promise<void> {
+    try {
+      await this.db.transaction(async (tx) => {
+        const [locked] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, intent.id)).for('update');
+        if (locked.status !== 'awaiting_provider' && locked.status !== 'failed') return;
+        const [lot] = await tx.select({ lotCode: auctions.lotCode }).from(auctions).where(eq(auctions.id, locked.auctionId));
+        await this.wallet.debitForOrder(tx, locked, `Tickets for ${lot?.lotCode ?? 'a prize'} · ${locked.receiptId}`);
+        await tx
+          .update(paymentIntents)
+          .set({
+            status: 'verified',
+            providerReference: `WALLET-${locked.receiptId.split('-').pop()}`,
+            verifiedAt: new Date(),
+            failureReason: null,
+          })
+          .where(eq(paymentIntents.id, locked.id));
+      });
+    } catch (error) {
+      if ((error as { response?: { code?: string } }).response?.code === 'INSUFFICIENT_WALLET_BALANCE') {
+        // Failed orders hold no numbers, so the member can top up and retry.
+        await this.db
+          .update(paymentIntents)
+          .set({ status: 'failed', failureReason: 'Wallet balance too low' })
+          .where(and(eq(paymentIntents.id, intent.id), eq(paymentIntents.status, 'awaiting_provider')));
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Chapa and cards stay closed while the Chapa account runs on test keys:
+   * a test payment would hand out real tickets for no money.
+   */
+  private assertMethodAvailable(method: PaymentIntentRow['method']) {
+    if (method === 'wallet' || this.gateway.isSandbox) return;
+    if (this.gateway.isTestMode(method)) {
+      throw appError(HttpStatus.CONFLICT, 'PAYMENT_METHOD_UNAVAILABLE', `${PAYMENT_METHOD_LABELS[method]} is coming soon.`, {
+        recoveryHint: 'Pay with your Nati Wallet: add money by Telebirr or CBE transfer.',
+      });
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -550,6 +614,7 @@ export class BiddingService {
           .update(paymentIntents)
           .set({ status: 'refunded', refundedAt: now, failureReason: 'Auction closed before ticket issuance' })
           .where(eq(paymentIntents.id, intent.id));
+        await this.wallet.refundOrder(tx, intent, `Refund: ${auction.lotCode} closed · ${intent.receiptId}`);
         await this.notifications.notify(
           [
             {
@@ -585,6 +650,7 @@ export class BiddingService {
           .update(paymentIntents)
           .set({ status: 'refunded', refundedAt: now, failureReason: `Number ${amount} already picked on this lot` })
           .where(eq(paymentIntents.id, intent.id));
+        await this.wallet.refundOrder(tx, intent, `Refund: ${amount} already picked · ${intent.receiptId}`);
         await this.notifications.notify(
           [
             {
@@ -826,6 +892,7 @@ export class BiddingService {
         .set({ status: 'refunded', refundedAt: new Date(), failureReason: reason })
         .where(eq(paymentIntents.id, intentId))
         .returning();
+      await this.wallet.refundOrder(tx, intent, `Refund · ${intent.receiptId}`);
       await this.notifications.notify(
         [
           {
@@ -841,6 +908,14 @@ export class BiddingService {
       return updated;
     });
   }
+}
+
+function insufficientBalance(haveMinor: number, needMinor: number) {
+  return appError(HttpStatus.PAYMENT_REQUIRED, 'INSUFFICIENT_WALLET_BALANCE', 'Your wallet balance is too low for this order.', {
+    recoveryHint: `You have ${haveMinor / 100} ETB and need ${needMinor / 100} ETB. Add money to your wallet, then try again.`,
+    balanceEtb: haveMinor / 100,
+    requiredEtb: needMinor / 100,
+  });
 }
 
 /** 1st, 2nd, 3rd, 4th, ... 11th, 12th, 13th, 21st ... */

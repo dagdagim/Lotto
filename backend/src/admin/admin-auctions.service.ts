@@ -18,6 +18,7 @@ import {
 } from '../db/schema.js';
 import { LifecycleService } from '../lifecycle/lifecycle.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { WalletService } from '../wallet/wallet.service.js';
 
 export type AuctionInput = {
   title: string;
@@ -60,6 +61,7 @@ export class AdminAuctionsService {
     @InjectDrizzle() private readonly db: Database,
     private readonly lifecycle: LifecycleService,
     private readonly notifications: NotificationsService,
+    private readonly wallet: WalletService,
   ) {}
 
   async list(q: { status?: AuctionRow['status']; q?: string }) {
@@ -357,7 +359,16 @@ export class AdminAuctionsService {
             inArray(paymentIntents.status, ['verified', 'reconciliation_pending']),
           ),
         )
-        .returning({ userId: paymentIntents.userId });
+        .returning({
+          id: paymentIntents.id,
+          userId: paymentIntents.userId,
+          method: paymentIntents.method,
+          amountMinor: paymentIntents.amountMinor,
+          receiptId: paymentIntents.receiptId,
+        });
+      for (const payment of paid) {
+        await this.wallet.refundOrder(tx, payment, `Refund: ${auction.lotCode} cancelled · ${payment.receiptId}`);
+      }
       await tx
         .update(bidEntries)
         .set({ status: 'closed_no_winner', statusUpdatedAt: now })
