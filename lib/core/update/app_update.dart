@@ -86,6 +86,13 @@ class AppUpdate extends Equatable {
   List<Object?> get props => [release, currentBuild];
 }
 
+/// The pubspec build number of an install. Split-per-ABI APKs report
+/// `abi * 1000 + build` as their version code (arm64: 2002 for build 2).
+int buildNumberOf(String versionCode) {
+  final code = int.tryParse(versionCode) ?? 0;
+  return code >= 1000 ? code % 1000 : code;
+}
+
 /// This install's version, e.g. "1.0.1 (2)".
 final installedVersionProvider = FutureProvider<PackageInfo>(
   (ref) => PackageInfo.fromPlatform(),
@@ -126,7 +133,7 @@ final availableUpdateProvider = FutureProvider<AppUpdate?>((ref) async {
     final manifest = await ref.read(releaseManifestLoaderProvider)();
     return AppUpdate.check(
       AppRelease.fromManifest(manifest),
-      int.tryParse(info.buildNumber) ?? 0,
+      buildNumberOf(info.buildNumber),
     );
   } catch (_) {
     return null; // Offline or the file is missing: try again next launch.
@@ -316,7 +323,7 @@ class AppVersionTile extends ConsumerWidget {
     final update = ref.watch(availableUpdateProvider).valueOrNull;
     final installed = info == null
         ? 'Nati Lotto'
-        : 'Nati Lotto ${info.version} (${info.buildNumber})';
+        : 'Nati Lotto ${info.version} (${buildNumberOf(info.buildNumber)})';
 
     return ListTile(
       minVerticalPadding: 14,

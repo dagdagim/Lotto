@@ -65,6 +65,14 @@ void main() {
     });
   });
 
+  test('buildNumberOf strips the split-per-ABI offset', () {
+    expect(buildNumberOf('2'), 2);
+    expect(buildNumberOf('2002'), 2); // arm64-v8a
+    expect(buildNumberOf('1003'), 3); // armeabi-v7a
+    expect(buildNumberOf('4015'), 15); // x86_64
+    expect(buildNumberOf(''), 0);
+  });
+
   group('AppUpdate.check', () {
     final release = AppRelease.fromManifest(_manifest(minBuild: 3))!;
 
