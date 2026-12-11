@@ -19,93 +19,76 @@ class FreeTicketProgress extends StatelessWidget {
     final inCycle = owned % kFreeTicketEvery;
     final freeEarned = owned ~/ kFreeTicketEvery;
     final nextIsFree = inCycle == kFreeTicketEvery - 1;
+    final ink = nextIsFree ? colors.onSuccessTint : colors.onAmberTint;
 
-    final String headline;
-    final String caption;
-    if (nextIsFree) {
-      headline = 'Your next ticket is FREE';
-      caption =
-          'You have $inCycle of $kFreeTicketEvery. Add one more ticket '
-          'and it costs nothing.';
-    } else if (inCycle == 0 && freeEarned > 0) {
-      headline = freeEarned == 1
-          ? 'You got a free ticket'
-          : 'You got $freeEarned free tickets';
-      caption =
-          'Counting starts again: buy ${kFreeTicketEvery - 1} more and '
-          'the ${kFreeTicketEvery}th is free.';
-    } else {
-      final paidLeft = kFreeTicketEvery - 1 - inCycle;
-      headline = 'Every ${kFreeTicketEvery}th ticket is free';
-      caption = inCycle == 0
-          ? 'Buy ${kFreeTicketEvery - 1} tickets on this prize and the '
-                '${kFreeTicketEvery}th is on us.'
-          : '$inCycle of $kFreeTicketEvery bought · $paidLeft more, then your '
-                'next ticket is free.';
-    }
+    final headline = nextIsFree
+        ? 'Your next ticket is FREE'
+        : inCycle == 0 && freeEarned > 0
+        ? 'Free ticket earned · counting again'
+        : 'Every ${kFreeTicketEvery}th ticket is free';
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: nextIsFree ? colors.successTint : colors.amberTint,
-        borderRadius: NatiRadii.borderMd,
-        border: Border.all(
-          color: (nextIsFree ? colors.success : colors.amber).withValues(
-            alpha: 0.35,
+    return Semantics(
+      label:
+          '$headline. $inCycle of $kFreeTicketEvery tickets towards a free one.',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+        decoration: BoxDecoration(
+          color: nextIsFree ? colors.successTint : colors.amberTint,
+          borderRadius: NatiRadii.borderSm,
+          border: Border.all(
+            color: (nextIsFree ? colors.success : colors.amber).withValues(
+              alpha: 0.35,
+            ),
           ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                LucideIcons.gift,
-                size: 18,
-                color: nextIsFree ? colors.onSuccessTint : colors.onAmberTint,
-              ),
-              const SizedBox(width: NatiSpacing.xs),
-              Expanded(
-                child: Text(
-                  headline,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontSize: 14,
-                    color: nextIsFree
-                        ? colors.onSuccessTint
-                        : colors.onAmberTint,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(LucideIcons.gift, size: 14, color: ink),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    headline,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelLarge?.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                '$inCycle/$kFreeTicketEvery',
-                style: textTheme.labelLarge?.copyWith(
-                  color: nextIsFree ? colors.onSuccessTint : colors.onAmberTint,
-                  fontWeight: FontWeight.w700,
+                Text(
+                  '$inCycle/$kFreeTicketEvery',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Semantics(
-            label: '$inCycle of $kFreeTicketEvery tickets towards a free one',
-            child: Row(
+              ],
+            ),
+            const SizedBox(height: 7),
+            Row(
               children: [
                 for (var i = 0; i < kFreeTicketEvery; i++) ...[
-                  if (i > 0) const SizedBox(width: 4),
+                  if (i > 0) const SizedBox(width: 3),
                   Expanded(
                     child: i == kFreeTicketEvery - 1
                         ? _GiftSlot(highlight: nextIsFree)
                         : AnimatedContainer(
                             duration: const Duration(milliseconds: 250),
-                            height: 8,
+                            height: 5,
                             decoration: BoxDecoration(
                               color: i < inCycle
                                   ? colors.amber
                                   : colors.surface.withValues(alpha: 0.9),
                               borderRadius: NatiRadii.borderPill,
                               border: Border.all(
-                                color: colors.amber.withValues(alpha: 0.45),
+                                color: colors.amber.withValues(alpha: 0.4),
+                                width: 0.8,
                               ),
                             ),
                           ),
@@ -113,15 +96,8 @@ class FreeTicketProgress extends StatelessWidget {
                 ],
               ],
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            caption,
-            style: textTheme.bodySmall?.copyWith(
-              color: nextIsFree ? colors.onSuccessTint : colors.onAmberTint,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -136,18 +112,18 @@ class _GiftSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.natiColors;
     return Container(
-      height: 18,
+      height: 12,
       decoration: BoxDecoration(
         color: highlight ? colors.success : colors.surface,
         borderRadius: NatiRadii.borderPill,
         border: Border.all(
           color: highlight ? colors.success : colors.amber,
-          width: 1.2,
+          width: 1,
         ),
       ),
       child: Icon(
         LucideIcons.gift,
-        size: 11,
+        size: 8,
         color: highlight ? colors.surface : colors.amberText,
       ),
     );
