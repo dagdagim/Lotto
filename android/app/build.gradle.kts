@@ -58,6 +58,23 @@ android {
         }
     }
 
+    // The APK is sideloaded over slow mobile data, so keep native libraries
+    // compressed in it: the download is about a third of the size, at the cost
+    // of a slightly larger install (Android unpacks them at install time).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            // `flutter build apk --target-platform android-arm,android-arm64`
+            // leaves out Flutter's x86_64 engine, but plugins still ship x86_64
+            // libraries; drop them too, or an x86_64 device installs an app it
+            // cannot start.
+            val targets = project.findProperty("target-platform")?.toString()
+            if (targets != null && !targets.contains("android-x64")) {
+                excludes += "lib/x86_64/**"
+            }
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (keystorePropertiesFile.exists()) {
