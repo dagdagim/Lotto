@@ -816,7 +816,7 @@ class _HomeLatestBidRow extends StatelessWidget {
   NatiBadgeTone _toneFor(BidStatus status) => switch (status) {
     BidStatus.currentlyUnique => NatiBadgeTone.success,
     BidStatus.duplicate => NatiBadgeTone.danger,
-    BidStatus.won => NatiBadgeTone.warning,
+    BidStatus.won => NatiBadgeTone.success,
     BidStatus.notWon => NatiBadgeTone.neutral,
     BidStatus.closedNoWinner => NatiBadgeTone.warning,
   };
@@ -884,12 +884,22 @@ class _HomeLatestBidRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
+                // Once the prize is settled, its winning number replaces the
+                // ticket reference.
                 Text(
-                  bid.ticketReference,
+                  switch (bid.winningAmount) {
+                    final win? => 'Winning ${win.formattedWithCurrency}',
+                    _ => bid.ticketReference,
+                  },
                   style: NatiTypography.tabular(
                     textTheme.labelSmall!.copyWith(
                       fontSize: 11,
-                      color: colors.textTertiary,
+                      color: bid.winningAmount != null
+                          ? colors.successText
+                          : colors.textTertiary,
+                      fontWeight: bid.winningAmount != null
+                          ? FontWeight.w700
+                          : null,
                     ),
                   ),
                 ),

@@ -9,6 +9,9 @@ abstract interface class SupportRepository {
     required String description,
     String? referenceCode,
   });
+
+  /// Adds the member's message to their ticket; returns the updated ticket.
+  Future<SupportTicket> reply({required String ticketId, required String body});
 }
 
 class DemoSupportRepository implements SupportRepository {
@@ -20,6 +23,19 @@ class DemoSupportRepository implements SupportRepository {
       description: 'Confirmed insured delivery coverage for Hawassa winners.',
       createdAt: DateTime.now().subtract(const Duration(days: 3)),
       statusLabel: 'Resolved',
+      adminResponse:
+          'Yes. Every prize sent to Hawassa travels by insured courier, and '
+          'the courier calls you before delivery.',
+      messages: [
+        SupportMessage(
+          id: 'msg_demo_1',
+          fromSupport: true,
+          body:
+              'Yes. Every prize sent to Hawassa travels by insured courier, '
+              'and the courier calls you before delivery.',
+          createdAt: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      ],
     ),
   ];
 
@@ -93,5 +109,36 @@ class DemoSupportRepository implements SupportRepository {
     );
     _tickets.insert(0, ticket);
     return ticket;
+  }
+
+  @override
+  Future<SupportTicket> reply({
+    required String ticketId,
+    required String body,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final index = _tickets.indexWhere((t) => t.id == ticketId);
+    final t = _tickets[index];
+    final updated = SupportTicket(
+      id: t.id,
+      category: t.category,
+      subject: t.subject,
+      description: t.description,
+      createdAt: t.createdAt,
+      statusLabel: 'Open',
+      referenceCode: t.referenceCode,
+      adminResponse: t.adminResponse,
+      messages: [
+        ...t.thread,
+        SupportMessage(
+          id: 'msg_${DateTime.now().microsecondsSinceEpoch}',
+          fromSupport: false,
+          body: body.trim(),
+          createdAt: DateTime.now(),
+        ),
+      ],
+    );
+    _tickets[index] = updated;
+    return updated;
   }
 }

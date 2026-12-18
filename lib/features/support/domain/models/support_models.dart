@@ -31,6 +31,26 @@ class SupportFaq extends Equatable {
   List<Object?> get props => [id, question, answer, category];
 }
 
+/// One message in a support conversation after the opening question.
+class SupportMessage extends Equatable {
+  const SupportMessage({
+    required this.id,
+    required this.fromSupport,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String id;
+
+  /// Written by the Nati Lotto support team; otherwise by the member.
+  final bool fromSupport;
+  final String body;
+  final DateTime createdAt;
+
+  @override
+  List<Object?> get props => [id, fromSupport, body, createdAt];
+}
+
 class SupportTicket extends Equatable {
   const SupportTicket({
     required this.id,
@@ -41,6 +61,7 @@ class SupportTicket extends Equatable {
     required this.statusLabel,
     this.referenceCode,
     this.adminResponse,
+    this.messages = const [],
   });
 
   final String id;
@@ -54,6 +75,23 @@ class SupportTicket extends Equatable {
   /// The support team's latest reply, if any.
   final String? adminResponse;
 
+  /// The conversation after [description], oldest first.
+  final List<SupportMessage> messages;
+
+  /// What to show under the question: the conversation, or, from a server
+  /// that only keeps the latest reply, that reply.
+  List<SupportMessage> get thread {
+    if (messages.isNotEmpty || adminResponse == null) return messages;
+    return [
+      SupportMessage(
+        id: '$id-reply',
+        fromSupport: true,
+        body: adminResponse!,
+        createdAt: createdAt,
+      ),
+    ];
+  }
+
   @override
   List<Object?> get props => [
     id,
@@ -64,5 +102,6 @@ class SupportTicket extends Equatable {
     statusLabel,
     referenceCode,
     adminResponse,
+    messages,
   ];
 }

@@ -81,7 +81,8 @@ class ApiProfileRepository implements ProfileRepository {
   });
 }
 
-/// `GET /support/faqs`, `GET /support/tickets`, `POST /support/tickets`.
+/// `GET /support/faqs`, `GET /support/tickets`, `POST /support/tickets`,
+/// `POST /support/tickets/:code/messages`.
 class ApiSupportRepository implements SupportRepository {
   ApiSupportRepository(this._api);
   final ApiClient _api;
@@ -126,6 +127,18 @@ class ApiSupportRepository implements SupportRepository {
     return _ticket(res.data!);
   });
 
+  @override
+  Future<SupportTicket> reply({
+    required String ticketId,
+    required String body,
+  }) => guardApi(() async {
+    final res = await _api.post<Map<String, dynamic>>(
+      '/support/tickets/${Uri.encodeComponent(ticketId)}/messages',
+      data: {'body': body.trim()},
+    );
+    return _ticket(res.data!);
+  });
+
   SupportTicket _ticket(Map<String, dynamic> j) => SupportTicket(
     id: j['id'] as String,
     category:
@@ -137,6 +150,15 @@ class ApiSupportRepository implements SupportRepository {
     statusLabel: j['statusLabel'] as String,
     referenceCode: j['referenceCode'] as String?,
     adminResponse: j['adminResponse'] as String?,
+    messages: [
+      for (final raw in j['messages'] as List<dynamic>? ?? const [])
+        SupportMessage(
+          id: (raw as Map<String, dynamic>)['id'] as String,
+          fromSupport: raw['author'] == 'support',
+          body: raw['body'] as String,
+          createdAt: _date(raw['createdAt']),
+        ),
+    ],
   );
 }
 

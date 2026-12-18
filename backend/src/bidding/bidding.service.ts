@@ -13,6 +13,7 @@ import {
   paymentIntents,
   tickets,
   users,
+  winners,
   type PaymentIntentRow,
 } from '../db/schema.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
@@ -792,7 +793,10 @@ export class BiddingService {
           title: auctions.title,
           images: auctions.images,
           closesAt: auctions.closesAt,
+          status: auctions.status,
         },
+        /** The lot's winning lowest unique bid, once it has been settled with a winner. */
+        winningAmount: winners.winningAmount,
         // Position among the member's tickets on this lot, in issue order.
         ticketPosition: sql<number>`(
           select count(*)::int from tickets t2
@@ -804,6 +808,7 @@ export class BiddingService {
       .innerJoin(tickets, eq(tickets.id, bidEntries.ticketId))
       .innerJoin(paymentIntents, eq(paymentIntents.id, tickets.paymentIntentId))
       .innerJoin(auctions, eq(auctions.id, bidEntries.auctionId))
+      .leftJoin(winners, eq(winners.auctionId, bidEntries.auctionId))
       .$dynamic();
   }
 

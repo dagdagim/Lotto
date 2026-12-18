@@ -19,6 +19,7 @@ import '../../../../core/widgets/nati_status_badge.dart';
 import '../../domain/models/bid_entry.dart';
 import '../providers/bidding_providers.dart';
 import '../widgets/free_ticket_progress.dart';
+import '../widgets/winning_number_strip.dart';
 
 class MyBidsScreen extends ConsumerWidget {
   const MyBidsScreen({super.key});
@@ -414,7 +415,7 @@ class _BidHistoryCard extends StatelessWidget {
   NatiBadgeTone _toneFor(BidStatus status) => switch (status) {
     BidStatus.currentlyUnique => NatiBadgeTone.success,
     BidStatus.duplicate => NatiBadgeTone.danger,
-    BidStatus.won => NatiBadgeTone.warning,
+    BidStatus.won => NatiBadgeTone.success,
     BidStatus.notWon => NatiBadgeTone.neutral,
     BidStatus.closedNoWinner => NatiBadgeTone.warning,
   };
@@ -432,9 +433,12 @@ class _BidHistoryCard extends StatelessWidget {
     final colors = context.natiColors;
     final textTheme = Theme.of(context).textTheme;
 
+    final isWinner = bid.status == BidStatus.won;
+
     return NatiCard(
       padding: const EdgeInsets.all(18),
       borderRadius: NatiRadii.borderLg,
+      borderColor: isWinner ? colors.success : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -540,6 +544,10 @@ class _BidHistoryCard extends StatelessWidget {
               ),
             ),
           ],
+          if (bid.isSettled) ...[
+            const SizedBox(height: NatiSpacing.sm),
+            WinningNumberStrip(bid: bid),
+          ],
           const SizedBox(height: NatiSpacing.sm),
           Divider(color: colors.border),
           const SizedBox(height: 6),
@@ -564,7 +572,9 @@ class _BidHistoryCard extends StatelessWidget {
                       style: NatiTypography.tabular(
                         textTheme.titleLarge!.copyWith(
                           fontSize: 20.5,
-                          color: colors.textPrimary,
+                          color: isWinner
+                              ? colors.successText
+                              : colors.textPrimary,
                         ),
                       ),
                     ),

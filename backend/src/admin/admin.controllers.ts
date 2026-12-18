@@ -350,7 +350,7 @@ export class AdminContentController {
 
   @Patch('support/tickets/:code')
   async updateSupport(@CurrentUser() me: Admin, @Param('code') code: string, @Body({ schema: s.updateSupportSchema }) body: z.infer<typeof s.updateSupportSchema>) {
-    const result = await this.ops.updateSupportTicket(code, body);
+    const result = await this.ops.updateSupportTicket(code, body, me.id);
     await this.audit.log(me.id, 'support.update', 'support_ticket', code, { status: body.status, replied: body.adminResponse !== undefined });
     return result;
   }

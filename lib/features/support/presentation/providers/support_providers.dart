@@ -32,6 +32,18 @@ class SupportTicketsNotifier extends AsyncNotifier<List<SupportTicket>> {
     );
     return created;
   }
+
+  /// Sends the member's message on a ticket and puts the updated ticket in place.
+  Future<void> reply({required String ticketId, required String body}) async {
+    final updated = await ref
+        .read(supportRepositoryProvider)
+        .reply(ticketId: ticketId, body: body);
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData([
+      for (final t in current) t.id == ticketId ? updated : t,
+    ]);
+  }
 }
 
 final supportTicketsProvider =

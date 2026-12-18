@@ -20,6 +20,7 @@ import '../../../../core/widgets/nati_logo_loader.dart';
 import '../../../bidding/domain/models/bid_entry.dart';
 import '../../../bidding/presentation/providers/bidding_providers.dart';
 import '../../../bidding/presentation/widgets/free_ticket_progress.dart';
+import '../../../bidding/presentation/widgets/winning_number_strip.dart';
 import '../../domain/models/auction.dart';
 import '../providers/auction_providers.dart';
 
@@ -694,7 +695,7 @@ class _YourBidsCard extends ConsumerWidget {
   static NatiBadgeTone _tone(BidStatus status) => switch (status) {
     BidStatus.currentlyUnique => NatiBadgeTone.success,
     BidStatus.duplicate => NatiBadgeTone.danger,
-    BidStatus.won => NatiBadgeTone.warning,
+    BidStatus.won => NatiBadgeTone.success,
     BidStatus.notWon => NatiBadgeTone.neutral,
     BidStatus.closedNoWinner => NatiBadgeTone.warning,
   };
@@ -751,7 +752,15 @@ class _YourBidsCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 4),
-            FreeTicketProgress(owned: bids.length),
+            if (bids.first.isSettled)
+              WinningNumberStrip(
+                bid: bids.firstWhere(
+                  (b) => b.status == BidStatus.won,
+                  orElse: () => bids.first,
+                ),
+              )
+            else
+              FreeTicketProgress(owned: bids.length),
             const SizedBox(height: 10),
             for (final (i, bid) in bids.indexed) ...[
               if (i > 0) Divider(height: 18, color: colors.border),

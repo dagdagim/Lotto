@@ -5,6 +5,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle
 import { publicWinnerLabel } from '../common/dto.js';
 import { newId } from '../common/ids.js';
 import { canonicalAmount } from '../common/money.js';
+import { maskPhone } from '../common/phone.js';
 import type { Database } from '../db/database.js';
 import { auctions, bidEntries, users, winners, type AuctionRow } from '../db/schema.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
@@ -168,13 +169,16 @@ export class LifecycleService {
           body: `Your ${amount} ETB bid was the lowest unique bid on ${auction.lotCode}. Our team will contact you after the official audit.`,
           auctionId: auction.id,
         });
+        // Players of this lot learn the winning number and who holds it; the
+        // phone is masked so it can be recognised but not dialled.
+        const winnerLine = `Winner: ${publicWinnerLabel(winning.user.fullName)} (${maskPhone(winning.user.phoneE164)}).`;
         for (const p of participants) {
           if (p.userId === winning.user.id) continue;
           notes.push({
             userId: p.userId,
             type: 'results_available',
-            title: `Results ready: ${auction.title}`,
-            body: `${auction.lotCode} closed. The winning lowest unique bid was ${amount} ETB.`,
+            title: `Winning number ${amount} ETB: ${auction.title}`,
+            body: `${auction.lotCode} closed. The winning number (lowest unique bid) is ${amount} ETB. ${winnerLine}`,
             auctionId: auction.id,
           });
         }

@@ -33,7 +33,7 @@ class NotificationsScreen extends ConsumerWidget {
     AppNotificationType.bidStatusChanged => NatiBadgeTone.danger,
     AppNotificationType.auctionClosingSoon => NatiBadgeTone.warning,
     AppNotificationType.resultsAvailable => NatiBadgeTone.cobalt,
-    AppNotificationType.winnerAnnounced => NatiBadgeTone.warning,
+    AppNotificationType.winnerAnnounced => NatiBadgeTone.success,
     AppNotificationType.deliveryUpdate => NatiBadgeTone.neutral,
     AppNotificationType.newAuction => NatiBadgeTone.success,
   };

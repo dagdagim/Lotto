@@ -80,6 +80,7 @@ export const supportCategory = pgEnum('support_category', [
   'account_verification',
 ]);
 export const supportStatus = pgEnum('support_status', ['open', 'in_progress', 'resolved', 'closed']);
+export const supportAuthor = pgEnum('support_author', ['member', 'support']);
 export const winnerStatus = pgEnum('winner_status', ['pending_audit', 'audited', 'delivered', 'collected']);
 
 // Human-readable reference numbers.
@@ -459,6 +460,22 @@ export const supportTickets = pgTable(
   ],
 );
 
+/** One message in a support conversation: a member follow-up or a support reply. */
+export const supportMessages = pgTable(
+  'support_messages',
+  {
+    id: text().primaryKey(),
+    ticketId: text('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    author: supportAuthor().notNull(),
+    adminId: text('admin_id').references(() => admins.id),
+    body: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('support_messages_ticket_idx').on(t.ticketId, t.createdAt)],
+);
+
 export const faqs = pgTable('faqs', {
   id: text().primaryKey(),
   question: text().notNull(),
@@ -490,6 +507,7 @@ export type PaymentIntentRow = typeof paymentIntents.$inferSelect;
 export type BidEntryRow = typeof bidEntries.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
 export type SupportTicketRow = typeof supportTickets.$inferSelect;
+export type SupportMessageRow = typeof supportMessages.$inferSelect;
 export type WinnerRow = typeof winners.$inferSelect;
 export type FaqRow = typeof faqs.$inferSelect;
 export type WalletDepositRow = typeof walletDeposits.$inferSelect;

@@ -129,6 +129,13 @@ export type UserRow = {
   spentEtb: number;
 };
 
+export type SupportMessage = {
+  id: string;
+  author: "member" | "support";
+  body: string;
+  createdAt: string;
+};
+
 export type SupportTicket = {
   id: string;
   category: string;
@@ -140,6 +147,8 @@ export type SupportTicket = {
   referenceCode: string | null;
   adminResponse: string | null;
   respondedAt: string | null;
+  /** The conversation after the opening question, oldest first. */
+  messages?: SupportMessage[];
   userId?: string;
   userName?: string;
   userPhone?: string;

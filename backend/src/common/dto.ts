@@ -4,6 +4,7 @@ import type {
   FaqRow,
   NotificationRow,
   PaymentIntentRow,
+  SupportMessageRow,
   SupportTicketRow,
   WinnerRow,
 } from '../db/schema.js';
@@ -115,7 +116,9 @@ export type BidJoinRow = {
   method: PaymentIntentRow['method'];
   /** What this ticket actually cost. */
   paidMinor: number;
-  auction: Pick<AuctionRow, 'id' | 'title' | 'images' | 'closesAt'>;
+  auction: Pick<AuctionRow, 'id' | 'title' | 'images' | 'closesAt' | 'status'>;
+  /** Set once the lot was settled with a winner. */
+  winningAmount: string | null;
   /** 1-based position among the member's tickets on this lot. */
   ticketPosition?: number;
 };
@@ -139,6 +142,10 @@ export function toBidDto(r: BidJoinRow) {
     wasPreviouslyUnique: r.bid.wasPreviouslyUnique,
     statusUpdatedAt: r.bid.statusUpdatedAt,
     paymentMethodLabel: PAYMENT_METHOD_LABELS[r.method],
+    /** The lot's winning number, once it closed with a winner; null before then or without one. */
+    winningAmount: r.winningAmount === null ? null : canonicalAmount(r.winningAmount),
+    /** True once the lot has closed and been settled (with or without a winner). */
+    auctionSettled: r.auction.status === 'completed',
   };
 }
 
@@ -189,7 +196,7 @@ const SUPPORT_STATUS_LABELS: Record<SupportTicketRow['status'], string> = {
   closed: 'Closed',
 };
 
-export function toSupportTicketDto(t: SupportTicketRow) {
+export function toSupportTicketDto(t: SupportTicketRow, messages: SupportMessageRow[] = []) {
   return {
     id: t.code,
     category: camel(t.category),
@@ -199,8 +206,11 @@ export function toSupportTicketDto(t: SupportTicketRow) {
     status: t.status,
     statusLabel: SUPPORT_STATUS_LABELS[t.status],
     referenceCode: t.referenceCode,
+    /** The latest support reply; older app versions show only this. */
     adminResponse: t.adminResponse,
     respondedAt: t.respondedAt,
+    /** The conversation after the opening question (`description`), oldest first. */
+    messages: messages.map((m) => ({ id: m.id, author: m.author, body: m.body, createdAt: m.createdAt })),
   };
 }
 

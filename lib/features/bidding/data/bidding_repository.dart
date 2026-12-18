@@ -153,6 +153,7 @@ class DemoBiddingRepository implements BiddingRepository {
         submittedAt: now.subtract(const Duration(days: 2)),
         auctionClosesAt: now.subtract(const Duration(days: 1)),
         paymentMethodLabel: 'Chapa Instant Pay',
+        winningAmount: BidAmount.parse('0.37'),
       ),
     ]);
   }

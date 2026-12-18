@@ -14,6 +14,7 @@ import {
   bidEntries,
   faqs,
   paymentIntents,
+  supportMessages,
   supportTickets,
   tickets,
   users,
@@ -26,6 +27,7 @@ import {
   type WinnerRow,
 } from '../db/schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { messagesByTicket, ticketsWithMessages } from '../support/support-messages.js';
 
 type PageQ = { page: number; pageSize: number; q?: string };
 
@@ -273,7 +275,7 @@ export class AdminOpsService {
         auctionTitle: r.auctionTitle,
         bidAmount: canonicalAmount(r.p.bidAmount),
       })),
-      supportTickets: support.map(toSupportTicketDto),
+      supportTickets: await ticketsWithMessages(this.db, support),
     };
   }
 
@@ -522,9 +524,13 @@ export class AdminOpsService {
         .innerJoin(users, eq(users.id, supportTickets.userId))
         .where(where),
     ]);
+    const messages = await messagesByTicket(
+      this.db,
+      items.map((r) => r.t.id),
+    );
     return {
       items: items.map((r) => ({
-        ...toSupportTicketDto(r.t),
+        ...toSupportTicketDto(r.t, messages.get(r.t.id)),
         userId: r.userId,
         userName: r.userName,
         userPhone: r.userPhone,
@@ -535,30 +541,43 @@ export class AdminOpsService {
     };
   }
 
-  async updateSupportTicket(code: string, input: { status?: SupportTicketRow['status']; adminResponse?: string }) {
-    const [current] = await this.db.select().from(supportTickets).where(eq(supportTickets.code, code)).limit(1);
-    if (!current) throw new NotFoundException('Support ticket not found');
-    const replied =
-      input.adminResponse !== undefined && input.adminResponse.trim() !== '' && input.adminResponse !== current.adminResponse;
-    const status = input.status ?? (replied && current.status === 'open' ? 'in_progress' : current.status);
-    const [updated] = await this.db
-      .update(supportTickets)
-      .set({ status, ...(replied ? { adminResponse: input.adminResponse, respondedAt: new Date() } : {}) })
-      .where(eq(supportTickets.id, current.id))
-      .returning();
-    if (replied || status !== current.status) {
+  /** A reply is added to the conversation (and kept as the latest reply for older apps). */
+  async updateSupportTicket(
+    code: string,
+    input: { status?: SupportTicketRow['status']; adminResponse?: string },
+    adminId: string,
+  ) {
+    const reply = input.adminResponse?.trim() ?? '';
+    const replied = reply !== '';
+    const { current, updated } = await this.db.transaction(async (tx) => {
+      const [current] = await tx.select().from(supportTickets).where(eq(supportTickets.code, code)).for('update');
+      if (!current) throw new NotFoundException('Support ticket not found');
+      const status = input.status ?? (replied && current.status === 'open' ? 'in_progress' : current.status);
+      const now = new Date();
+      if (replied) {
+        await tx.insert(supportMessages).values({ id: newId('msg'), ticketId: current.id, author: 'support', adminId, body: reply, createdAt: now });
+      }
+      const [updated] = await tx
+        .update(supportTickets)
+        .set({ status, ...(replied ? { adminResponse: reply, respondedAt: now } : {}) })
+        .where(eq(supportTickets.id, current.id))
+        .returning();
+      return { current, updated };
+    });
+    if (replied || updated.status !== current.status) {
       await this.notifications.notify([
         {
           userId: current.userId,
           type: 'delivery_update',
           title: `Support update: ${current.code}`,
           body: replied
-            ? input.adminResponse!.slice(0, 280)
-            : `Your request "${current.subject}" is now ${status.replace('_', ' ')}.`,
+            ? reply.slice(0, 280)
+            : `Your request "${current.subject}" is now ${updated.status.replace('_', ' ')}.`,
         },
       ]);
     }
-    return toSupportTicketDto(updated);
+    const messages = await messagesByTicket(this.db, [updated.id]);
+    return toSupportTicketDto(updated, messages.get(updated.id));
   }
 
   // --------------------------------------------------------------------- faqs

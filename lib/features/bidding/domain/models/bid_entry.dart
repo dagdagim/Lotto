@@ -42,6 +42,7 @@ class BidEntry extends Equatable {
     this.statusUpdatedAt,
     this.paymentMethodLabel = 'Telebirr',
     this.isFree = false,
+    this.winningAmount,
   });
 
   final String id;
@@ -61,6 +62,13 @@ class BidEntry extends Equatable {
 
   /// The member's 10th, 20th, ... ticket on this prize: it cost nothing.
   final bool isFree;
+
+  /// The prize's winning number (lowest unique bid), once it closed with a
+  /// winner. Null while it is open, and when it closed without one.
+  final BidAmount? winningAmount;
+
+  /// The prize has closed and been settled.
+  bool get isSettled => !status.isActive;
 
   BidEntry copyWith({
     BidStatus? status,
@@ -83,6 +91,7 @@ class BidEntry extends Equatable {
       statusUpdatedAt: statusUpdatedAt ?? this.statusUpdatedAt,
       paymentMethodLabel: paymentMethodLabel,
       isFree: isFree,
+      winningAmount: winningAmount,
     );
   }
 
@@ -103,5 +112,6 @@ class BidEntry extends Equatable {
     statusUpdatedAt,
     paymentMethodLabel,
     isFree,
+    winningAmount,
   ];
 }

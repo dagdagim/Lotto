@@ -18,7 +18,9 @@ import '../widgets/nati_button.dart';
 /// never points at an older file.
 const kUpdateManifestUrl = String.fromEnvironment(
   'NATI_UPDATE_URL',
-  defaultValue: 'https://natilotto.pro.et/app-version.json',
+  // The Vercel address, not natilotto.pro.et: it stays up when the custom
+  // domain's DNS does not.
+  defaultValue: 'https://nati-lotto.vercel.app/app-version.json',
 );
 
 const _snoozeKey = 'nati_update_snoozed';

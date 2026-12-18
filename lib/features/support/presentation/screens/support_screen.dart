@@ -280,76 +280,18 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                         loading: () => const NatiSkeletonBox(height: 80),
                         error: (_, __) => const SizedBox.shrink(),
                         data: (tickets) => Column(
-                          children: tickets
-                              .map(
-                                (t) => Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: NatiSpacing.xs,
-                                  ),
-                                  child: NatiCard(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                t.subject,
-                                                style: textTheme.titleMedium,
-                                              ),
-                                            ),
-                                            NatiStatusBadge(
-                                              label: t.id,
-                                              tone: NatiBadgeTone.dark,
-                                              icon: LucideIcons.tag,
-                                              compact: true,
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${t.category.label} • ${t.statusLabel}',
-                                          style: textTheme.labelSmall?.copyWith(
-                                            color: colors.accentText,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          t.description,
-                                          style: textTheme.bodyMedium,
-                                        ),
-                                        if (t.adminResponse != null) ...[
-                                          const SizedBox(height: 8),
-                                          Container(
-                                            width: double.infinity,
-                                            padding: const EdgeInsets.all(10),
-                                            decoration: BoxDecoration(
-                                              color: colors.surfaceMuted,
-                                              borderRadius: NatiRadii.borderSm,
-                                            ),
-                                            child: Text(
-                                              'Nati Lotto Support: ${t.adminResponse}',
-                                              style: textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                    color: colors.textPrimary,
-                                                  ),
-                                            ),
-                                          ),
-                                        ],
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          EtbFormatter.formatDateTime(
-                                            t.createdAt,
-                                          ),
-                                          style: textTheme.labelSmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                          children: [
+                            for (final t in tickets)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: NatiSpacing.xs,
                                 ),
-                              )
-                              .toList(),
+                                child: _SupportTicketCard(
+                                  key: ValueKey(t.id),
+                                  ticket: t,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: NatiSpacing.xl),
@@ -359,6 +301,198 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// One support request: the question, the conversation with the support team,
+/// and a box to answer in the same place.
+class _SupportTicketCard extends ConsumerStatefulWidget {
+  const _SupportTicketCard({super.key, required this.ticket});
+
+  final SupportTicket ticket;
+
+  @override
+  ConsumerState<_SupportTicketCard> createState() => _SupportTicketCardState();
+}
+
+class _SupportTicketCardState extends ConsumerState<_SupportTicketCard> {
+  final _replyController = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _replyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final body = _replyController.text.trim();
+    if (body.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await ref
+          .read(supportTicketsProvider.notifier)
+          .reply(ticketId: widget.ticket.id, body: body);
+      _replyController.clear();
+      if (mounted) FocusScope.of(context).unfocus();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your message was not sent. Please try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.natiColors;
+    final textTheme = Theme.of(context).textTheme;
+    final t = widget.ticket;
+
+    return NatiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(t.subject, style: textTheme.titleMedium)),
+              NatiStatusBadge(
+                label: t.id,
+                tone: NatiBadgeTone.dark,
+                icon: LucideIcons.tag,
+                compact: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${t.category.label} • ${t.statusLabel}',
+            style: textTheme.labelSmall?.copyWith(color: colors.accentText),
+          ),
+          const SizedBox(height: NatiSpacing.sm),
+          _MessageBubble(
+            fromSupport: false,
+            body: t.description,
+            sentAt: t.createdAt,
+          ),
+          for (final m in t.thread)
+            _MessageBubble(
+              fromSupport: m.fromSupport,
+              body: m.body,
+              sentAt: m.createdAt,
+            ),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _replyController,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 4000,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: t.thread.any((m) => m.fromSupport)
+                        ? 'Reply to support'
+                        : 'Add more details',
+                    counterText: '',
+                    isDense: true,
+                  ),
+                  onSubmitted: (_) => _send(),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton.filled(
+                tooltip: 'Send',
+                onPressed: _sending ? null : _send,
+                icon: _sending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(LucideIcons.send, size: 18),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A chat-style message: the member on the right, the support team on the left.
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({
+    required this.fromSupport,
+    required this.body,
+    required this.sentAt,
+  });
+
+  final bool fromSupport;
+  final String body;
+  final DateTime sentAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.natiColors;
+    final textTheme = Theme.of(context).textTheme;
+    return Align(
+      alignment: fromSupport ? Alignment.centerLeft : Alignment.centerRight,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.75,
+        ),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
+          decoration: BoxDecoration(
+            color: fromSupport ? colors.successTint : colors.surfaceMuted,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(14),
+              topRight: const Radius.circular(14),
+              bottomLeft: Radius.circular(fromSupport ? 4 : 14),
+              bottomRight: Radius.circular(fromSupport ? 14 : 4),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                fromSupport ? 'Nati Lotto Support' : 'You',
+                style: textTheme.labelSmall?.copyWith(
+                  color: fromSupport
+                      ? colors.onSuccessTint
+                      : colors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                body,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                EtbFormatter.formatDateTime(sentAt),
+                style: textTheme.labelSmall?.copyWith(
+                  fontSize: 10.5,
+                  color: colors.textTertiary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

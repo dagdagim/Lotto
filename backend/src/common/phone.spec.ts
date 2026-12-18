@@ -1,4 +1,4 @@
-import { normalizeEthiopianPhone } from './phone.js';
+import { maskPhone, normalizeEthiopianPhone } from './phone.js';
 import { publicWinnerLabel } from './dto.js';
 
 describe('normalizeEthiopianPhone', () => {
@@ -21,5 +21,17 @@ describe('publicWinnerLabel', () => {
     expect(publicWinnerLabel('Selamawit Bekele')).toBe('Selamawit B.');
     expect(publicWinnerLabel('Abebe')).toBe('Abebe');
     expect(publicWinnerLabel('  ')).toBe('Verified Winner');
+  });
+});
+
+describe('maskPhone', () => {
+  it('shows an Ethiopian number in local form with the middle hidden', () => {
+    expect(maskPhone('+251911223344')).toBe('091****344');
+    expect(maskPhone('+251711223344')).toBe('071****344');
+  });
+
+  it('masks other numbers and never reveals a short one', () => {
+    expect(maskPhone('+447700900123')).toBe('447******123');
+    expect(maskPhone('+12345')).toBe('****');
   });
 });

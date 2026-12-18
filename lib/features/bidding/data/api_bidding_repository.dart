@@ -306,5 +306,9 @@ BidEntry bidFromJson(Map<String, dynamic> j, ApiClient api) {
     statusUpdatedAt: updated == null ? null : DateTime.parse(updated).toLocal(),
     paymentMethodLabel: j['paymentMethodLabel'] as String? ?? '',
     isFree: j['isFree'] as bool? ?? false,
+    winningAmount: switch (j['winningAmount']) {
+      final String amount => BidAmount.parse(amount),
+      _ => null,
+    },
   );
 }

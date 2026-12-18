@@ -54,7 +54,7 @@ class WinnersScreen extends ConsumerWidget {
                             Icon(
                               LucideIcons.shieldCheck,
                               size: 22,
-                              color: colors.amber,
+                              color: colors.success,
                             ),
                             const SizedBox(width: NatiSpacing.sm),
                             Expanded(
@@ -198,7 +198,7 @@ class WinnersScreen extends ConsumerWidget {
                                                                 .titleLarge!
                                                                 .copyWith(
                                                                   color: colors
-                                                                      .amberText,
+                                                                      .successText,
                                                                 ),
                                                           ),
                                                         ),
