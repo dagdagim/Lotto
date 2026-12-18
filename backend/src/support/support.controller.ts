@@ -13,8 +13,10 @@ import {
   faqs,
   supportMessages,
   supportTickets,
+  users,
   type SupportTicketRow,
 } from '../db/schema.js';
+import { SupportAlerts, type SupportAlert } from './support-alerts.js';
 import { messagesByTicket, ticketsWithMessages } from './support-messages.js';
 
 const createTicketSchema = z.object({
@@ -33,7 +35,10 @@ const replySchema = z.object({ body: z.string().trim().min(1).max(4000) });
 
 @Controller('support')
 export class SupportController {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly alerts: SupportAlerts,
+  ) {}
 
   @Public()
   @Get('faqs')
@@ -79,6 +84,7 @@ export class SupportController {
         referenceCode: body.referenceCode || null,
       })
       .returning();
+    await this.alertAdmins(me.id, row, 'new_ticket', row.description);
     return toSupportTicketDto(row);
   }
 
@@ -104,14 +110,12 @@ export class SupportController {
           'TICKET_NOT_FOUND',
           'Support request not found.',
         );
-      await tx
-        .insert(supportMessages)
-        .values({
-          id: newId('msg'),
-          ticketId: current.id,
-          author: 'member',
-          body: body.body,
-        });
+      await tx.insert(supportMessages).values({
+        id: newId('msg'),
+        ticketId: current.id,
+        author: 'member',
+        body: body.body,
+      });
       const [updated] = await tx
         .update(supportTickets)
         .set({ status: 'open', updatedAt: new Date() })
@@ -119,7 +123,35 @@ export class SupportController {
         .returning();
       return updated;
     });
+    await this.alertAdmins(me.id, ticket, 'member_reply', body.body);
     const messages = await messagesByTicket(this.db, [ticket.id]);
     return toSupportTicketDto(ticket, messages.get(ticket.id));
+  }
+
+  /** Awaited: a serverless instance may be frozen once the response is sent. */
+  private async alertAdmins(
+    userId: string,
+    ticket: SupportTicketRow,
+    kind: SupportAlert['kind'],
+    text: string,
+  ) {
+    if (!this.alerts.enabled) return;
+    try {
+      const [member] = await this.db
+        .select({ name: users.fullName, phone: users.phoneE164 })
+        .from(users)
+        .where(eq(users.id, userId));
+      await this.alerts.send({
+        kind,
+        code: ticket.code,
+        subject: ticket.subject,
+        category: ticket.category,
+        body: text,
+        memberName: member?.name ?? null,
+        memberPhone: member?.phone ?? null,
+      });
+    } catch {
+      // The message is saved; a missed alert still shows in the admin's open queue.
+    }
   }
 }

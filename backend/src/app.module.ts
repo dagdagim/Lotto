@@ -12,6 +12,8 @@ import { AuctionsModule } from './auctions/auctions.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BiddingModule } from './bidding/bidding.module.js';
 import { HealthController } from './health/health.controller.js';
+import { BackupModule } from './backup/backup.module.js';
+import { TelegramModule } from './telegram/telegram.module.js';
 import { LifecycleModule } from './lifecycle/lifecycle.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { SupportModule } from './support/support.module.js';
@@ -45,6 +47,8 @@ import { WinnersModule } from './winners/winners.module.js';
     BiddingModule,
     NotificationsModule,
     LifecycleModule,
+    BackupModule,
+    TelegramModule,
     WinnersModule,
     SupportModule,
     AdminModule,

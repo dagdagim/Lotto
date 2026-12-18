@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/app_providers.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../domain/models/app_notification.dart';
 
 class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
   @override
   Future<List<AppNotification>> build() async {
+    ref.watch(sessionUserIdProvider);
     return ref.read(notificationsRepositoryProvider).fetchNotifications();
   }
 

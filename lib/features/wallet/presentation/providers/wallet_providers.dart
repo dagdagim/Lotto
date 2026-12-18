@@ -9,7 +9,7 @@ class WalletNotifier extends AsyncNotifier<WalletSummary> {
   @override
   Future<WalletSummary> build() {
     // Another member signing in on this device must not see this balance.
-    ref.watch(authControllerProvider.select((s) => s.user?.id));
+    ref.watch(sessionUserIdProvider);
     return ref.read(walletRepositoryProvider).fetchWallet();
   }
 

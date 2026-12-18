@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/app_providers.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../domain/models/support_models.dart';
 
 final supportFaqsProvider = FutureProvider<List<SupportFaq>>((ref) async {
@@ -10,6 +11,7 @@ final supportFaqsProvider = FutureProvider<List<SupportFaq>>((ref) async {
 class SupportTicketsNotifier extends AsyncNotifier<List<SupportTicket>> {
   @override
   Future<List<SupportTicket>> build() async {
+    ref.watch(sessionUserIdProvider);
     return ref.read(supportRepositoryProvider).fetchMyTickets();
   }
 

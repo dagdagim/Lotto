@@ -27,3 +27,7 @@ export type Register = z.infer<typeof registerSchema>;
 export type Login = z.infer<typeof loginSchema>;
 export type ResetRequest = z.infer<typeof resetRequestSchema>;
 export type ResetConfirm = z.infer<typeof resetConfirmSchema>;
+
+/** Telegram.WebApp.initData, exactly as the Mini App received it. */
+export const telegramInitDataSchema = z.object({ initData: z.string().min(1).max(4096) });
+export type TelegramInitData = z.infer<typeof telegramInitDataSchema>;

@@ -10,6 +10,7 @@ import { normalizeEthiopianPhone } from '../common/phone.js';
 import type { Database } from '../db/database.js';
 import { otpChallenges, passwordResets, users, type UserRow } from '../db/schema.js';
 import { OutboundMessages } from './outbound.js';
+import { verifyInitData, type TelegramUser } from './telegram-init-data.js';
 import type { Login, Register } from './auth.schemas.js';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -48,6 +49,54 @@ export class AuthService {
     const { accessToken, expiresIn } = await this.tokens.issue(user.id, { method });
     const { passwordHash: _omit, ...safe } = user;
     return { accessToken, expiresIn, user: toUserDto(safe) };
+  }
+
+  // ------------------------------------------------------------ Telegram Mini App
+
+  /** The Telegram user a Mini App launch belongs to; 401 when it is forged or stale. */
+  private telegramUser(initData: string): TelegramUser {
+    const token = process.env.TELEGRAM_MINIAPP_BOT_TOKEN;
+    if (!token) {
+      throw appError(HttpStatus.NOT_IMPLEMENTED, 'TELEGRAM_NOT_CONFIGURED', 'Telegram sign-in is not configured.');
+    }
+    const user = verifyInitData(initData, token);
+    if (!user) {
+      throw appError(HttpStatus.UNAUTHORIZED, 'TELEGRAM_INVALID', 'Telegram could not confirm who you are.', {
+        recoveryHint: 'Close the Mini App and open it again from the bot.',
+      });
+    }
+    return user;
+  }
+
+  /** Signs in the member linked to this Telegram account; 404 when none is. */
+  async telegramSignIn(initData: string) {
+    const tg = this.telegramUser(initData);
+    const [user] = await this.db.select().from(users).where(eq(users.telegramUserId, tg.id)).limit(1);
+    if (!user) {
+      throw appError(HttpStatus.NOT_FOUND, 'TELEGRAM_NOT_LINKED', 'This Telegram account is not linked yet.', {
+        recoveryHint: 'Sign in once with your phone number; next time Telegram signs you in.',
+      });
+    }
+    return this.session(user, 'telegram');
+  }
+
+  /**
+   * Links the signed-in member to the Telegram account the Mini App runs in.
+   * The person controls both, so a link to another member moves to this one.
+   */
+  async linkTelegram(userId: string, initData: string) {
+    const tg = this.telegramUser(initData);
+    await this.db.transaction(async (tx) => {
+      await tx.update(users).set({ telegramUserId: null }).where(eq(users.telegramUserId, tg.id));
+      await tx.update(users).set({ telegramUserId: tg.id }).where(eq(users.id, userId));
+    });
+    return { linked: true };
+  }
+
+  /** Signing out in the Mini App stops Telegram from signing this member in again. */
+  async unlinkTelegram(userId: string) {
+    await this.db.update(users).set({ telegramUserId: null }).where(eq(users.id, userId));
+    return { linked: false };
   }
 
   async requestOtp(rawPhone: string) {

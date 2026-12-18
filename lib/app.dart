@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers/app_providers.dart';
 import 'core/routing/app_router.dart';
+import 'core/telegram/telegram_back_button.dart';
+import 'core/telegram/telegram_mini_app.dart';
 import 'core/theme/nati_theme.dart';
 
 class NatiLottoApp extends ConsumerWidget {
@@ -20,6 +22,11 @@ class NatiLottoApp extends ConsumerWidget {
       darkTheme: NatiTheme.dark(),
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) => TelegramBackButtonBinder(
+        router: router,
+        telegram: ref.read(telegramMiniAppProvider),
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

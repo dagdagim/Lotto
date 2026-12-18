@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/auction_rules.dart';
+import '../../../../core/telegram/telegram_mini_app.dart';
 import '../../../../core/theme/nati_colors.dart';
 import '../../../../core/theme/nati_spacing.dart';
 import '../../../../core/utils/etb_formatter.dart';
@@ -111,6 +112,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final colors = context.natiColors;
     final textTheme = Theme.of(context).textTheme;
     final authState = ref.watch(authControllerProvider);
+    // Google's sign-in window cannot open inside Telegram's Mini App.
+    final inTelegram = ref.watch(telegramMiniAppProvider).isActive;
 
     return Scaffold(
       body: SafeArea(
@@ -371,27 +374,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ],
                           ),
                         ),
-                      const SizedBox(height: NatiSpacing.lg),
-                      Row(
-                        children: [
-                          Expanded(child: Divider(color: colors.border)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: NatiSpacing.sm,
+                      if (!inTelegram) ...[
+                        const SizedBox(height: NatiSpacing.lg),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: colors.border)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: NatiSpacing.sm,
+                              ),
+                              child: Text('OR', style: textTheme.labelSmall),
                             ),
-                            child: Text('OR', style: textTheme.labelSmall),
-                          ),
-                          Expanded(child: Divider(color: colors.border)),
-                        ],
-                      ),
-                      const SizedBox(height: NatiSpacing.md),
-                      NatiButton(
-                        label: 'Continue with Google',
-                        icon: LucideIcons.globe,
-                        variant: NatiButtonVariant.outline,
-                        isLoading: authState.isBusy,
-                        onPressed: _handleGoogleSignIn,
-                      ),
+                            Expanded(child: Divider(color: colors.border)),
+                          ],
+                        ),
+                        const SizedBox(height: NatiSpacing.md),
+                        NatiButton(
+                          label: 'Continue with Google',
+                          icon: LucideIcons.globe,
+                          variant: NatiButtonVariant.outline,
+                          isLoading: authState.isBusy,
+                          onPressed: _handleGoogleSignIn,
+                        ),
+                      ],
                       const SizedBox(height: NatiSpacing.lg),
                       Text(
                         '18+ in Ethiopia. Entry price is shown on each prize; outcomes are never guaranteed.',

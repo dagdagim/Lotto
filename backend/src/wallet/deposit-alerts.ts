@@ -1,4 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import {
+  adminChatEnabled,
+  adminWebUrl,
+  escapeHtml,
+} from '../common/telegram.js';
 import type { Screenshot } from './wallet.service.js';
 
 export type DepositAlert = {
@@ -16,9 +21,6 @@ const CHANNEL_LABELS = { telebirr: 'Telebirr', cbe: 'CBE' } as const;
 const TIMEOUT_MS = 5_000;
 const TELEGRAM_PHOTO_LIMIT = 10 * 1024 * 1024;
 
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 /**
  * Tells the admins about a new wallet deposit in a Telegram chat, with the
  * screenshot when there is one. Configured by TELEGRAM_BOT_TOKEN and
@@ -30,17 +32,12 @@ export class DepositAlerts {
   private readonly logger = new Logger(DepositAlerts.name);
 
   get enabled(): boolean {
-    return Boolean(
-      process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_ADMIN_CHAT_ID,
-    );
+    return adminChatEnabled();
   }
 
   /** The admin page that lists pending deposits. */
   private reviewUrl(): string {
-    const base = (
-      process.env.ADMIN_WEB_URL || 'https://natilottoadmin.pro.et'
-    ).replace(/\/+$/, '');
-    return `${base}/deposits?status=pending`;
+    return adminWebUrl('/deposits?status=pending');
   }
 
   caption(alert: DepositAlert): string {

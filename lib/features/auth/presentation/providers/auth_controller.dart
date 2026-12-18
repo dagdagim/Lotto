@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../core/telegram/telegram_mini_app.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/models/user_profile.dart';
 
@@ -83,6 +84,16 @@ class AuthController extends Notifier<AuthState> {
     if (wasSignedIn) {
       restored = await _repo.restoreSession();
     }
+    // In the Telegram Mini App, a member who linked Telegram earlier is
+    // signed in from Telegram's signed launch data, with no SMS code.
+    final telegram = ref.read(telegramMiniAppProvider);
+    if (restored == null && telegram.isActive) {
+      restored = await _repo.signInWithTelegram(telegram.initData);
+      if (restored != null) {
+        await prefs.setBool(_demoSignedInKey, true);
+        await prefs.setBool(_onboardingKey, true);
+      }
+    }
 
     state = state.copyWith(
       isInitialized: true,
@@ -133,6 +144,7 @@ class AuthController extends Notifier<AuthState> {
         user: profile,
         clearPendingPhone: true,
       );
+      _linkTelegram();
       return true;
     } on AppFailure catch (e) {
       state = state.copyWith(isBusy: false, failure: e);
@@ -161,6 +173,7 @@ class AuthController extends Notifier<AuthState> {
         hasCompletedOnboarding: true,
         user: profile,
       );
+      _linkTelegram();
       return true;
     } on AppFailure catch (e) {
       state = state.copyWith(isBusy: false, failure: e);
@@ -193,6 +206,7 @@ class AuthController extends Notifier<AuthState> {
         hasCompletedOnboarding: true,
         user: profile,
       );
+      _linkTelegram();
       return true;
     } on AppFailure catch (e) {
       state = state.copyWith(isBusy: false, failure: e);
@@ -215,6 +229,7 @@ class AuthController extends Notifier<AuthState> {
         hasCompletedOnboarding: true,
         user: profile,
       );
+      _linkTelegram();
       return true;
     } on AppFailure catch (e) {
       state = state.copyWith(isBusy: false, failure: e);
@@ -258,6 +273,14 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(clearFailure: true);
   }
 
+  /// Inside Telegram, remembers this member for the Telegram account so the
+  /// Mini App signs them in next time. Best effort: sign-in already worked.
+  void _linkTelegram() {
+    final telegram = ref.read(telegramMiniAppProvider);
+    if (!telegram.isActive) return;
+    _repo.linkTelegram(telegram.initData).catchError((Object _) {});
+  }
+
   /// Stops pushes to this phone while the session token still works.
   Future<void> _detachPush() =>
       ref.read(pushServiceProvider).detach(ref.read(apiClientProvider));
@@ -265,7 +288,15 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signOut() async {
     state = state.copyWith(isBusy: true, clearFailure: true);
     await _detachPush();
+    // Signing out in Telegram must stop Telegram from signing back in.
+    if (ref.read(telegramMiniAppProvider).isActive) {
+      try {
+        await _repo.unlinkTelegram();
+      } catch (_) {}
+    }
     await _repo.signOut();
+    // A payment the previous member left unfinished is theirs, not the next one's.
+    await ref.read(pendingPaymentStoreProvider).clear();
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setBool(_demoSignedInKey, false);
     state = state.copyWith(isBusy: false, clearUser: true);
@@ -275,6 +306,7 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(isBusy: true, clearFailure: true);
     await _detachPush();
     await _repo.deleteAccount();
+    await ref.read(pendingPaymentStoreProvider).clear();
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setBool(_demoSignedInKey, false);
     state = state.copyWith(isBusy: false, clearUser: true);
@@ -283,4 +315,11 @@ class AuthController extends Notifier<AuthState> {
 
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
+);
+
+/// The signed-in member's id, or null. Providers that hold one member's data
+/// watch it, so they reload when someone else signs in on the same phone and
+/// never show the previous member's bids, tickets or messages.
+final sessionUserIdProvider = Provider<String?>(
+  (ref) => ref.watch(authControllerProvider.select((s) => s.user?.id)),
 );

@@ -42,6 +42,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     // which is where the saved session is restored. Route through it first;
     // it forwards to the requested page once the session is known.
     redirect: (context, state) {
+      // Telegram launches the Mini App with its data after "#", which the
+      // hash router would read as a page; Telegram's script has kept it.
+      if (state.uri.toString().contains('tgWebApp')) return '/';
       if (ref.read(authControllerProvider).isInitialized) return null;
       if (state.uri.path == '/') return null;
       return Uri(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../../core/utils/bid_amount.dart';
 import '../../../auctions/domain/models/auction.dart';
 import '../../../auctions/presentation/providers/auction_providers.dart';
@@ -33,6 +34,7 @@ enum MyBidsFilter {
 class MyBidsNotifier extends AsyncNotifier<List<BidEntry>> {
   @override
   Future<List<BidEntry>> build() async {
+    ref.watch(sessionUserIdProvider);
     return ref.read(biddingRepositoryProvider).fetchMyBids();
   }
 
@@ -57,6 +59,7 @@ final myBidsProvider = AsyncNotifierProvider<MyBidsNotifier, List<BidEntry>>(
 );
 
 final myBidsFilterProvider = StateProvider<MyBidsFilter>((ref) {
+  ref.watch(sessionUserIdProvider);
   return MyBidsFilter.all;
 });
 

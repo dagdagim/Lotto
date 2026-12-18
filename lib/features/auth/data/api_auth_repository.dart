@@ -110,6 +110,33 @@ class ApiAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<UserProfile?> signInWithTelegram(String initData) async {
+    try {
+      final res = await _api.post<Map<String, dynamic>>(
+        '/auth/telegram',
+        data: {'initData': initData},
+      );
+      return await _session(res.data!);
+    } catch (_) {
+      // Not linked yet, or the launch data expired: sign in the usual way.
+      return null;
+    }
+  }
+
+  @override
+  Future<void> linkTelegram(String initData) => guardApi(() async {
+    await _api.post<Map<String, dynamic>>(
+      '/auth/telegram/link',
+      data: {'initData': initData},
+    );
+  });
+
+  @override
+  Future<void> unlinkTelegram() => guardApi(() async {
+    await _api.post<Map<String, dynamic>>('/auth/telegram/unlink');
+  });
+
+  @override
   Future<void> sendPasswordReset(String email) => guardApi(() async {
     await _api.post<Map<String, dynamic>>(
       '/auth/password/reset',

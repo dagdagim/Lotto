@@ -21,6 +21,16 @@ abstract interface class AuthRepository {
   });
   Future<UserProfile> signInWithGoogle();
 
+  /// Signs in the member linked to this Telegram account (Mini App only);
+  /// null when none is linked yet or Telegram sign-in is unavailable.
+  Future<UserProfile?> signInWithTelegram(String initData);
+
+  /// Lets this Telegram account sign the current member in next time.
+  Future<void> linkTelegram(String initData);
+
+  /// Stops Telegram from signing the current member in.
+  Future<void> unlinkTelegram();
+
   /// Saves name, city, consent and notification preferences.
   Future<UserProfile> updateProfile(UserProfile profile);
   Future<void> sendPasswordReset(String email);
@@ -156,6 +166,15 @@ class DemoAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset(String email) async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
   }
+
+  @override
+  Future<UserProfile?> signInWithTelegram(String initData) async => null;
+
+  @override
+  Future<void> linkTelegram(String initData) async {}
+
+  @override
+  Future<void> unlinkTelegram() async {}
 
   @override
   Future<void> signOut() async {

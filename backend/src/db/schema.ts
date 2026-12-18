@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   bytea,
   check,
@@ -113,6 +114,8 @@ export const users = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
     /** Nati Wallet balance in santim; moves only together with a wallet_ledger row. */
     walletBalanceMinor: integer('wallet_balance_minor').notNull().default(0),
+    /** Linked after a sign-in inside the Telegram Mini App; later opens sign in with it. */
+    telegramUserId: bigint('telegram_user_id', { mode: 'number' }).unique('users_telegram_user_id_uq'),
     ...timestamps,
   },
   (t) => [

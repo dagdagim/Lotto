@@ -8,3 +8,6 @@ uploads/*
 
 .vercel
 .env*
+
+# Downloaded database backups (encrypted, but never commit them)
+backups/

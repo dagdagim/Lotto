@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/telegram/telegram_mini_app.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_errors.dart';
@@ -36,11 +37,19 @@ class ApiBiddingRepository implements BiddingRepository {
   final Duration paymentTimeout;
   final Future<bool> Function(Uri url) _openPaymentPage;
 
-  static Future<bool> _launchPaymentPage(Uri url) => launchUrl(
-    url,
-    mode: LaunchMode.externalApplication,
-    webOnlyWindowName: '_blank',
-  );
+  static Future<bool> _launchPaymentPage(Uri url) async {
+    // Telegram's Mini App blocks new windows; it opens links itself.
+    final telegram = TelegramMiniApp.instance;
+    if (telegram.isActive) {
+      telegram.openExternalLink(url.toString());
+      return true;
+    }
+    return launchUrl(
+      url,
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
+  }
 
   /// Tells the server where the provider should send the member back to:
   /// the app (Android/iOS) or the website.

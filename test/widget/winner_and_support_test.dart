@@ -5,6 +5,7 @@ import 'package:nati_lotto/core/providers/app_providers.dart';
 import 'package:nati_lotto/core/theme/nati_colors.dart';
 import 'package:nati_lotto/core/theme/nati_theme.dart';
 import 'package:nati_lotto/core/utils/bid_amount.dart';
+import 'package:nati_lotto/features/auth/presentation/providers/auth_controller.dart';
 import 'package:nati_lotto/features/bidding/domain/models/bid_entry.dart';
 import 'package:nati_lotto/features/bidding/presentation/widgets/winning_number_strip.dart';
 import 'package:nati_lotto/features/support/data/support_repository.dart';
@@ -83,6 +84,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           supportRepositoryProvider.overrideWithValue(DemoSupportRepository()),
+          sessionUserIdProvider.overrideWithValue('usr_demo_dawit'),
         ],
       );
       addTearDown(container.dispose);
