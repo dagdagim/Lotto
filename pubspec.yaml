@@ -1,7 +1,7 @@
 name: nati_lotto
 description: "Geez Bid — Premium Unique-Lowest-Bid Consumer Auction Platform for Ethiopia."
 publish_to: 'none'
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: ^3.9.2

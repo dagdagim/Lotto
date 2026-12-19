@@ -1,10 +1,11 @@
 {
   "android": {
-    "version": "1.0.3",
-    "build": 4,
+    "version": "1.0.4",
+    "build": 5,
     "url": "https://nati-lotto.vercel.app/nati-lotto.apk",
     "minBuild": 0,
     "notes": [
+      "Your wallet is now called Geez Wallet",
       "Nati Lotto is now Geez Bid: new name and new logo",
       "Your account, tickets and wallet stay exactly as they are"
     ]
