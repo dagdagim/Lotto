@@ -15,10 +15,10 @@ class DemoNotificationsRepository implements NotificationsRepository {
         type: AppNotificationType.bidStatusChanged,
         title: 'Bid Status Changed: 2.40 ETB',
         body:
-            'Another participant matched 2.40 ETB on MacBook Air 15" M3. Ticket NL-TKT-89105 is now DUPLICATE.',
+            'Another participant matched 2.40 ETB on MacBook Air 15" M3. Ticket GB-TKT-89105 is now DUPLICATE.',
         createdAt: now.subtract(const Duration(minutes: 42)),
         auctionId: 'auc_macbook_m3',
-        ticketReference: 'NL-TKT-89105',
+        ticketReference: 'GB-TKT-89105',
       ),
       AppNotification(
         id: 'notif_seed_2',
@@ -32,10 +32,10 @@ class DemoNotificationsRepository implements NotificationsRepository {
         id: 'notif_seed_3',
         type: AppNotificationType.paymentSuccess,
         title: '50 ETB Telebirr Receipt Confirmed',
-        body: 'Receipt RCP-2026-88412 verified. Ticket NL-TKT-89241 is active.',
+        body: 'Receipt RCP-2026-88412 verified. Ticket GB-TKT-89241 is active.',
         createdAt: now.subtract(const Duration(hours: 3)),
         auctionId: 'auc_macbook_m3',
-        ticketReference: 'NL-TKT-89241',
+        ticketReference: 'GB-TKT-89241',
         isRead: true,
       ),
       AppNotification(
@@ -46,7 +46,7 @@ class DemoNotificationsRepository implements NotificationsRepository {
             'Your entry on MacBook Air 15" M3 is CURRENTLY UNIQUE. Remember: status can change until closure.',
         createdAt: now.subtract(const Duration(hours: 3)),
         auctionId: 'auc_macbook_m3',
-        ticketReference: 'NL-TKT-89241',
+        ticketReference: 'GB-TKT-89241',
         isRead: true,
       ),
       AppNotification(

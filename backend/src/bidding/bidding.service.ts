@@ -682,7 +682,7 @@ export class BiddingService {
       const newBids: { amount: string; status: 'currently_unique' | 'duplicate'; ticketReference: string }[] = [];
       for (const amount of bidAmounts) {
         const [{ n }] = await tx.execute<{ n: string }>(sql`select nextval('ticket_ref_seq') as n`).then((r) => r.rows);
-        const ticketReference = `NL-TKT-${n}`;
+        const ticketReference = `GB-TKT-${n}`;
         const ticketId = newId('tkt');
         const status = sameAmount.some((bid) => canonicalAmount(bid.amount) === amount) ? 'duplicate' : 'currently_unique';
         await tx.insert(tickets).values({

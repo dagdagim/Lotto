@@ -12,7 +12,7 @@ class DemoProfileRepository implements ProfileRepository {
       PaymentReceipt(
         receiptId: 'RCP-2026-88412',
         providerReference: 'TELEBIRR-88412',
-        ticketReference: 'NL-TKT-89241',
+        ticketReference: 'GB-TKT-89241',
         auctionId: 'auc_macbook_m3',
         auctionTitle: 'MacBook Air 15" M3 (Midnight)',
         amountPaidEtb: AuctionRules.ticketPriceEtb,
@@ -23,7 +23,7 @@ class DemoProfileRepository implements ProfileRepository {
       PaymentReceipt(
         receiptId: 'RCP-2026-88290',
         providerReference: 'CBEBIRR-88290',
-        ticketReference: 'NL-TKT-89105',
+        ticketReference: 'GB-TKT-89105',
         auctionId: 'auc_macbook_m3',
         auctionTitle: 'MacBook Air 15" M3 (Midnight)',
         amountPaidEtb: AuctionRules.ticketPriceEtb,
@@ -34,7 +34,7 @@ class DemoProfileRepository implements ProfileRepository {
       PaymentReceipt(
         receiptId: 'RCP-2026-86904',
         providerReference: 'CHAPA-86904',
-        ticketReference: 'NL-TKT-87410',
+        ticketReference: 'GB-TKT-87410',
         auctionId: 'auc_watch_closed',
         auctionTitle: 'Tissot Heritage Gold Chronograph',
         amountPaidEtb: AuctionRules.ticketPriceEtb,

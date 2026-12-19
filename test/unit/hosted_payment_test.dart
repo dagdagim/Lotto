@@ -58,7 +58,7 @@ Map<String, dynamic> _bidJson() => {
   'auctionId': 'auc_1',
   'auctionTitle': 'Smart Watch',
   'auctionImage': '',
-  'ticketReference': 'NL-TKT-1',
+  'ticketReference': 'GB-TKT-1',
   'receiptId': 'RCP-1',
   'amount': '4.56',
   'ticketPriceEtb': 20,
@@ -124,7 +124,7 @@ void main() {
         adapter.calls.where((c) => c == 'GET /payments/intents/pay_1').length,
         2,
       );
-      expect(result.bidEntry.ticketReference, 'NL-TKT-1');
+      expect(result.bidEntry.ticketReference, 'GB-TKT-1');
       expect(result.paymentReference, 'APqDvYw1okk2');
       expect(
         phases,
@@ -239,7 +239,7 @@ void main() {
 
     final result = await repo.resumeHostedPayment('pay_4');
 
-    expect(result.bids.single.ticketReference, 'NL-TKT-1');
+    expect(result.bids.single.ticketReference, 'GB-TKT-1');
     expect(result.receiptId, 'RCP-4');
     expect(adapter.calls, everyElement('GET /payments/intents/pay_4'));
   });

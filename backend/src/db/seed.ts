@@ -268,7 +268,7 @@ async function main() {
       providerReference: `${prefix}-${r}`, verifiedAt: when, createdAt: when,
     });
     const ticketId = newId('tkt');
-    const ref = `NL-TKT-${t}`;
+    const ref = `GB-TKT-${t}`;
     await db.insert(tickets).values({ id: ticketId, reference: ref, userId, auctionId, paymentIntentId: intentId, issuedAt: when });
     const bidId = newId('bid');
     await db.insert(bidEntries).values({

@@ -583,7 +583,7 @@ class _Ticket extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'One sealed bid  ·  NL-TKT-89241',
+                    'One sealed bid  ·  GB-TKT-89241',
                     maxLines: 1,
                     style: textTheme.labelSmall?.copyWith(
                       color: colors.textTertiary,

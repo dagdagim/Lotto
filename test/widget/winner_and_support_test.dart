@@ -17,7 +17,7 @@ BidEntry _bid(BidStatus status, {String? winning}) => BidEntry(
   auctionId: 'auc_1',
   auctionTitle: 'PS5 Slim',
   auctionImage: '',
-  ticketReference: 'NL-TKT-1',
+  ticketReference: 'GB-TKT-1',
   receiptId: 'RCP-1',
   amount: BidAmount.parse('0.37'),
   ticketPriceEtb: 40,

@@ -244,7 +244,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                               NatiTextField(
                                 controller: _referenceController,
                                 label: 'Ticket or Receipt Reference (Optional)',
-                                hintText: 'NL-TKT-89241 or RCP-2026-88412',
+                                hintText: 'GB-TKT-89241 or RCP-2026-88412',
                                 helperText:
                                     'Include a ticket or payment reference if applicable.',
                               ),

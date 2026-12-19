@@ -115,7 +115,7 @@ class DemoBiddingRepository implements BiddingRepository {
         auctionId: 'auc_macbook_m3',
         auctionTitle: 'MacBook Air 15" M3 (Midnight)',
         auctionImage: 'assets/images/products/macbook_air_m3.jpg',
-        ticketReference: 'NL-TKT-89241',
+        ticketReference: 'GB-TKT-89241',
         receiptId: 'RCP-2026-88412',
         amount: BidAmount.parse('1.35'),
         ticketPriceEtb: AuctionRules.ticketPriceEtb,
@@ -129,7 +129,7 @@ class DemoBiddingRepository implements BiddingRepository {
         auctionId: 'auc_iphone_16_pm',
         auctionTitle: 'iPhone 16 Pro Max 256GB',
         auctionImage: 'assets/images/products/iphone_16_pro_max.jpg',
-        ticketReference: 'NL-TKT-89105',
+        ticketReference: 'GB-TKT-89105',
         receiptId: 'RCP-2026-88290',
         amount: BidAmount.parse('2.40'),
         ticketPriceEtb: AuctionRules.ticketPriceEtb,
@@ -145,7 +145,7 @@ class DemoBiddingRepository implements BiddingRepository {
         auctionId: 'auc_watch_closed',
         auctionTitle: 'Tissot Heritage Gold Chronograph',
         auctionImage: 'assets/images/products/chronograph_watch.jpg',
-        ticketReference: 'NL-TKT-87410',
+        ticketReference: 'GB-TKT-87410',
         receiptId: 'RCP-2026-86904',
         amount: BidAmount.parse('0.84'),
         ticketPriceEtb: AuctionRules.ticketPriceEtb,
@@ -304,7 +304,7 @@ class DemoBiddingRepository implements BiddingRepository {
     final paymentRef = '${paymentMethod.name.toUpperCase()}-$seq';
     final ticketReferences = List.generate(
       amounts.length,
-      (index) => 'NL-TKT-${seq + index}',
+      (index) => 'GB-TKT-${seq + index}',
     );
     final entries = List.generate(
       amounts.length,
