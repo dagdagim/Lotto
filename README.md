@@ -1,4 +1,4 @@
-# Nati Lotto
+# Geez Bid
 
 Lowest-unique-bid auctions for Ethiopia: members buy a 50 ETB ticket, pick a bid from 0.01 to 99.99 ETB, and the lowest amount nobody else chose wins the lot.
 

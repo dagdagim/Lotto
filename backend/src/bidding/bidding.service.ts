@@ -315,7 +315,7 @@ export class BiddingService {
           phoneE164: payer?.phoneE164 ?? null,
         },
         {
-          lotCode: lot?.lotCode ?? 'Nati Lotto',
+          lotCode: lot?.lotCode ?? 'Geez Bid',
           callbackUrl: `${base}/v1/payments/webhooks/${provider}`,
           returnUrl: `${base}/v1/payments/return/${intent.id}${client === 'app' ? '?to=app' : ''}`,
         },
@@ -463,7 +463,7 @@ export class BiddingService {
     }
     if (outcome.kind === 'refunded_closed') {
       throw appError(HttpStatus.CONFLICT, 'AUCTION_CLOSED', 'This auction closed before your ticket could be issued.', {
-        recoveryHint: `Your ${ticketPriceLabel(outcome.amountMinor)} payment has been refunded. Browse other live auctions on Nati Lotto.`,
+        recoveryHint: `Your ${ticketPriceLabel(outcome.amountMinor)} payment has been refunded. Browse other live auctions on Geez Bid.`,
       });
     }
     return outcome.result;
@@ -491,7 +491,7 @@ export class BiddingService {
     if (!auction) throw appError(HttpStatus.NOT_FOUND, 'AUCTION_NOT_FOUND', 'Auction not found.');
     if (auction.status !== 'live' || auction.closesAt <= new Date()) {
       throw appError(HttpStatus.CONFLICT, 'AUCTION_CLOSED', 'This auction has closed and can no longer accept bids.', {
-        recoveryHint: 'Browse other live auctions on Nati Lotto.',
+        recoveryHint: 'Browse other live auctions on Geez Bid.',
       });
     }
     return auction.ticketPriceMinor;

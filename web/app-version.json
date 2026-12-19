@@ -1,13 +1,12 @@
 {
   "android": {
-    "version": "1.0.2",
-    "build": 3,
+    "version": "1.0.3",
+    "build": 4,
     "url": "https://nati-lotto.vercel.app/nati-lotto.apk",
     "minBuild": 0,
     "notes": [
-      "Winning numbers: every closed prize now shows its winning number on your bid cards, in green",
-      "Help & Support is now a conversation: see every reply and answer support in the same place",
-      "Smaller download (24 MB) that works on every Android 7+ phone"
+      "Nati Lotto is now Geez Bid: new name and new logo",
+      "Your account, tickets and wallet stay exactly as they are"
     ]
   }
 }

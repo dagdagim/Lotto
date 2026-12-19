@@ -49,7 +49,7 @@ export class BackupService {
       const sealed = sealDump(dump, key);
       const stamp = now.toISOString().slice(0, 16).replace(/[:T]/g, '-');
       const blob = await put(
-        `${BACKUP_PREFIX}nati-lotto-${stamp}.nlb`,
+        `${BACKUP_PREFIX}geez-bid-${stamp}.nlb`,
         sealed,
         {
           access: 'public',

@@ -11,8 +11,8 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Nati Lotto Admin", template: "%s · Nati Lotto Admin" },
-  description: "Operations console for Nati Lotto auctions.",
+  title: { default: "Geez Bid Admin", template: "%s · Geez Bid Admin" },
+  description: "Operations console for Geez Bid auctions.",
   robots: { index: false, follow: false },
 };
 

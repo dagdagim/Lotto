@@ -34,7 +34,7 @@ AppFailure mapApiError(Object error) {
     case 'AUCTION_CLOSED':
       return AuctionClosedFailure(
         message: message,
-        recoveryHint: hint ?? 'Browse other live auctions on Nati Lotto.',
+        recoveryHint: hint ?? 'Browse other live auctions on Geez Bid.',
       );
     case 'PROVIDER_DECLINED':
     case 'PAYMENT_REFUNDED':

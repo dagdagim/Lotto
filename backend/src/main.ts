@@ -12,7 +12,7 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port, '0.0.0.0');
-  Logger.log(`Nati Lotto API on http://localhost:${port}/v1`, 'Bootstrap');
+  Logger.log(`Geez Bid API on http://localhost:${port}/v1`, 'Bootstrap');
 }
 
 await bootstrap();

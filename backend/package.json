@@ -1,7 +1,7 @@
 {
   "name": "nati-lotto-api",
   "version": "0.0.1",
-  "description": "Nati Lotto REST API (NestJS + PostgreSQL)",
+  "description": "Geez Bid REST API (NestJS + PostgreSQL)",
   "author": "",
   "private": true,
   "license": "UNLICENSED",

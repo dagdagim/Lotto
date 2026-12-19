@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Talks to the Nati Lotto API. -->
+    <!-- Talks to the Geez Bid API. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Nati Lotto"
+        android:label="Geez Bid"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Push notifications (FCM): pop-up channel, status-bar icon and brand colour. -->

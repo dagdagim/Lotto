@@ -1,4 +1,4 @@
-/// Non-negotiable domain constants for the Nati Lotto unique-lowest-bid
+/// Non-negotiable domain constants for the Geez Bid unique-lowest-bid
 /// auction platform.
 abstract final class AuctionRules {
   static const String currencyCode = 'ETB';

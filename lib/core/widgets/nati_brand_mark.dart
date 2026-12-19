@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/nati_colors.dart';
 import '../theme/nati_typography.dart';
 
-/// Nati Lotto mark: an ink tile with an italic serif "N" and a vermilion
+/// Geez Bid mark: an ink tile with an italic serif "G" and a vermilion
 /// point — the single lowest unique bid.
 class NatiBrandMark extends StatelessWidget {
   const NatiBrandMark({super.key, this.size = 44, this.useCompactIcon = false});
@@ -21,7 +21,7 @@ class NatiBrandMark extends StatelessWidget {
     final glyph = isDark ? colors.inkDark : colors.onInkDark;
 
     return Semantics(
-      label: 'Nati Lotto',
+      label: 'Geez Bid',
       image: true,
       excludeSemantics: true,
       child: Container(
@@ -34,9 +34,9 @@ class NatiBrandMark extends StatelessWidget {
         child: Stack(
           children: [
             Align(
-              alignment: const Alignment(-0.08, 0.12),
+              alignment: const Alignment(-0.3, 0.12),
               child: Text(
-                'N',
+                'G',
                 style: NatiTypography.serif(
                   fontSize: size * 0.78,
                   color: glyph,

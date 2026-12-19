@@ -27,12 +27,13 @@ async function call(method, body) {
 }
 
 const me = await call('getMe', {});
+await call('setMyName', { name: 'Geez Bid' });
 await call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Play', web_app: { url: appUrl } } });
-await call('setMyCommands', { commands: [{ command: 'start', description: 'Open Nati Lotto' }] });
+await call('setMyCommands', { commands: [{ command: 'start', description: 'Open Geez Bid' }] });
 await call('setMyShortDescription', { short_description: 'Win prizes with the lowest unique bid. Play right inside Telegram.' });
 await call('setMyDescription', {
   description:
-    'Nati Lotto: pick a prize, choose a bid between 0.01 and 99.99 ETB, and win it if your bid is the lowest that nobody else chose. Tap Play to start.',
+    'Geez Bid: pick a prize, choose a bid between 0.01 and 99.99 ETB, and win it if your bid is the lowest that nobody else chose. Tap Play to start.',
 });
 await call('setWebhook', {
   url: `${apiBase.replace(/\/+$/, '')}/v1/telegram/webhook`,

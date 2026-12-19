@@ -46,7 +46,7 @@ class DemoSupportRepository implements SupportRepository {
       SupportFaq(
         id: 'faq_1',
         category: 'Auction Rules',
-        question: 'How is a winner selected in Nati Lotto?',
+        question: 'How is a winner selected in Geez Bid?',
         answer:
             'After an auction closes and all payments finalize, the backend counts every accepted bid amount globally across the entire auction. The participant holding the lowest bid amount between 0.01 ETB and 99.99 ETB submitted exactly once wins.',
       ),
@@ -77,7 +77,7 @@ class DemoSupportRepository implements SupportRepository {
         category: 'Prizes',
         question: 'Is there any guarantee of winning an auction?',
         answer:
-            'No. Nati Lotto never guarantees a win. Multiple entries increase participation, and if no bid amount appears exactly once when the auction closes, no winner is declared unless an explicit fallback rule is published for that lot.',
+            'No. Geez Bid never guarantees a win. Multiple entries increase participation, and if no bid amount appears exactly once when the auction closes, no winner is declared unless an explicit fallback rule is published for that lot.',
       ),
     ];
   }

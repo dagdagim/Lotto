@@ -63,7 +63,7 @@ describe('PaymentGateway', () => {
       phone_number: '0916466693',
       callback_url: 'https://api/cb',
       return_url: 'https://api/ret',
-      customization: { title: 'Nati Lotto', description: 'Tickets for LOT-2026-100' },
+      customization: { title: 'Geez Bid', description: 'Tickets for LOT-2026-100' },
     });
   });
 

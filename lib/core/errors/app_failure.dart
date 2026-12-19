@@ -22,7 +22,7 @@ final class ValidationFailure extends AppFailure {
 
 final class NetworkFailure extends AppFailure {
   const NetworkFailure({
-    super.message = 'Unable to reach Nati Lotto servers right now.',
+    super.message = 'Unable to reach Geez Bid servers right now.',
     super.code = 'NETWORK_ERROR',
     super.recoveryHint = 'Check your connection and tap Retry.',
   });
@@ -54,7 +54,7 @@ final class AuctionClosedFailure extends AppFailure {
   const AuctionClosedFailure({
     super.message = 'This auction has closed and can no longer accept bids.',
     super.code = 'AUCTION_CLOSED',
-    super.recoveryHint = 'Browse other live auctions on Nati Lotto.',
+    super.recoveryHint = 'Browse other live auctions on Geez Bid.',
   });
 }
 
@@ -62,6 +62,6 @@ final class UnexpectedFailure extends AppFailure {
   const UnexpectedFailure({
     super.message = 'Something unexpected happened.',
     super.code = 'UNEXPECTED',
-    super.recoveryHint = 'Please try again or contact Nati Lotto Support.',
+    super.recoveryHint = 'Please try again or contact Geez Bid Support.',
   });
 }

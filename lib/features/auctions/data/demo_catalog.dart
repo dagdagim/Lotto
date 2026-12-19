@@ -229,7 +229,7 @@ abstract final class DemoCatalog {
         lotCode: 'LOT-2026-011',
         title: 'Tissot Heritage Gold Chronograph',
         subtitle: 'Swiss Automatic • Sapphire Crystal',
-        description: 'Settled lot verified by Nati Lotto audit closure.',
+        description: 'Settled lot verified by Geez Bid audit closure.',
         category: AuctionCategory.luxury,
         status: AuctionStatus.completed,
         retailValueEtb: 165000,

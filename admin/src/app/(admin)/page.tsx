@@ -26,7 +26,7 @@ export default async function DashboardPage() {
     <>
       <PageHeader
         eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Addis_Ababa" })}
-        title="Today at Nati Lotto"
+        title="Today at Geez Bid"
         actions={<ButtonLink href="/auctions/new" variant="primary">New auction</ButtonLink>}
       />
 

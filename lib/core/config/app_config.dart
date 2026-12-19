@@ -24,7 +24,7 @@ class AppConfig {
   bool get hasSupabase =>
       supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
 
-  /// Talks to the Nati Lotto API by default.
+  /// Talks to the Geez Bid API by default.
   ///
   /// * `NATI_API_BASE_URL` points at a specific server (required for release
   ///   builds and for a physical phone, e.g. `http://192.168.1.20:4100/v1`).

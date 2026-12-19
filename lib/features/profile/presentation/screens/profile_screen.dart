@@ -26,7 +26,7 @@ class ProfileScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Log Out of Nati Lotto?'),
+        title: const Text('Log Out of Geez Bid?'),
         content: const Text(
           'Your active bids and tickets remain safely stored on the server. You can sign back in anytime.',
         ),
@@ -60,7 +60,7 @@ class ProfileScreen extends ConsumerWidget {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Delete Your Account?'),
         content: const Text(
-          'This permanently closes your Nati Lotto profile. Any active auction tickets already verified will finish settlement before final anonymization.',
+          'This permanently closes your Geez Bid profile. Any active auction tickets already verified will finish settlement before final anonymization.',
         ),
         actions: [
           TextButton(

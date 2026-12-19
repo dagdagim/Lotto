@@ -61,9 +61,9 @@ def feature_graphic() -> None:
 
     # Brand mark tile + wordmark.
     d.rounded_rectangle((s(56), s(56), s(104), s(104)), s(12), fill=PAPER)
-    d.text((s(80), s(81)), "N", font=font("InstrumentSerif-Italic.ttf", s(40)), fill=INK, anchor="mm")
+    d.text((s(80), s(81)), "G", font=font("InstrumentSerif-Italic.ttf", s(40)), fill=INK, anchor="mm")
     d.ellipse((s(92), s(88), s(99), s(95)), fill=VERMILION)
-    d.text((s(118), s(80)), "Nati Lotto", font=font("Outfit-SemiBold.ttf", s(24)), fill=PAPER, anchor="lm")
+    d.text((s(118), s(80)), "Geez Bid", font=font("Outfit-SemiBold.ttf", s(24)), fill=PAPER, anchor="lm")
 
     # Headline.
     serif = font("InstrumentSerif-Regular.ttf", s(62))

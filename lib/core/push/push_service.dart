@@ -10,7 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../config/app_config.dart';
 import '../network/api_client.dart';
 
-/// Whether the phone lets Nati Lotto show notifications.
+/// Whether the phone lets Geez Bid show notifications.
 enum PushPermission { granted, denied, notDetermined, unsupported }
 
 /// Where a tapped notification should take the member.
@@ -55,8 +55,8 @@ class PushService {
   static const channelId = 'nati_alerts';
   static const _channel = AndroidNotificationChannel(
     channelId,
-    'Nati Lotto alerts',
-    description: 'Results, closing reminders and announcements from Nati Lotto',
+    'Geez Bid alerts',
+    description: 'Results, closing reminders and announcements from Geez Bid',
     importance: Importance.high,
   );
 

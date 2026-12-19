@@ -1,6 +1,6 @@
-# Nati Lotto — Backend Integration & Security Contract
+# Geez Bid — Backend Integration & Security Contract
 
-This document defines the production backend integration requirements for the Nati Lotto Flutter customer application. In local development (`NATI_DEMO_MODE=true` or when `NATI_API_BASE_URL` is unset), the app runs against clearly labeled demo repositories that mirror these exact contracts.
+This document defines the production backend integration requirements for the Geez Bid Flutter customer application. In local development (`NATI_DEMO_MODE=true` or when `NATI_API_BASE_URL` is unset), the app runs against clearly labeled demo repositories that mirror these exact contracts.
 
 ---
 

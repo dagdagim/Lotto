@@ -1,7 +1,7 @@
-"""Renders the Nati Lotto launcher icon and splash images into assets/branding/.
+"""Renders the Geez Bid launcher icon and splash images into assets/branding/.
 
 The mark matches lib/core/widgets/nati_brand_mark.dart: an ink tile with an
-italic Instrument Serif "N" (78% of the tile, aligned (-0.08, 0.12)) and a
+italic Instrument Serif "G" (78% of the tile, aligned (-0.3, 0.12)) and a
 vermilion dot (15% wide, 20% in from the top-right corner).
 
     python tool/generate_brand_assets.py
@@ -44,13 +44,13 @@ def draw_mark(
     font_size = tile * 0.78
     font = ImageFont.truetype(str(FONT), round(font_size))
     ascent, descent = font.getmetrics()
-    text_w = font.getlength("N")
+    text_w = font.getlength("G")
     text_h = font_size  # Flutter `height: 1.0`
     # Flutter Align: offset = (1 + a) / 2 * (free space).
-    box_left = left + (1 - 0.08) / 2 * (tile - text_w)
+    box_left = left + (1 - 0.3) / 2 * (tile - text_w)
     box_top = top + (1 + 0.12) / 2 * (tile - text_h)
     baseline = box_top + text_h * ascent / (ascent + descent)
-    draw.text((box_left, baseline), "N", font=font, fill=glyph, anchor="ls")
+    draw.text((box_left, baseline), "G", font=font, fill=glyph, anchor="ls")
 
     size = tile * 0.15
     dot_right, dot_top = left + tile - tile * 0.2, top + tile * 0.2

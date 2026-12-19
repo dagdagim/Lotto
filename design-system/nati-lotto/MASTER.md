@@ -1,4 +1,4 @@
-# Nati Lotto — Official Forest Green + Sage Design System
+# Geez Bid — Official Forest Green + Sage Design System
 
 > Brand identity anchored in **Deep Forest (`#243423`)**, **Olive Green (`#698247`)**, **Soft Sage (`#D8DED8`)**, **Warm Off-White (`#F0F0EC`)**, **Pure White (`#FFFFFF`)**, **Soft Black (`#080A08`)**, **Warm Amber (`#E6A34A`)**, and **Coral (`#E85D58`)**—paired with editorial serif headlines and clean sans-serif tabular numerals.
 

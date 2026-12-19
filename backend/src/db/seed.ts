@@ -227,7 +227,7 @@ async function main() {
     },
     {
       id: 'auc_watch_closed', lotCode: 'LOT-2026-011', title: 'Tissot Heritage Gold Chronograph',
-      subtitle: 'Swiss Automatic • Sapphire Crystal', description: 'Settled lot verified by Nati Lotto audit closure.',
+      subtitle: 'Swiss Automatic • Sapphire Crystal', description: 'Settled lot verified by Geez Bid audit closure.',
       category: 'luxury', status: 'completed', retailValueEtb: 165_000, images: [img('chronograph_watch.jpg')],
       condition: 'Brand New, Box & Papers', warrantySummary: '2-Year Swiss Manufacturer Warranty',
       specs: [
@@ -397,7 +397,7 @@ async function main() {
   ]);
 
   await db.insert(faqs).values([
-    { id: newId('faq'), sortOrder: 1, category: 'Auction Rules', question: 'How is a winner selected in Nati Lotto?',
+    { id: newId('faq'), sortOrder: 1, category: 'Auction Rules', question: 'How is a winner selected in Geez Bid?',
       answer: 'After an auction closes and all payments finalize, the backend counts every accepted bid amount globally across the entire auction. The participant holding the lowest bid amount between 0.01 ETB and 99.99 ETB submitted exactly once wins.' },
     { id: newId('faq'), sortOrder: 2, category: 'Privacy & Fairness', question: 'Why can I not see if a number is unique before paying?',
       answer: 'To keep auctions strictly fair and prevent manipulation, bid frequency is private before submission. Your status (CURRENTLY UNIQUE or DUPLICATE) is calculated and revealed only after your ticket payment is verified and accepted.' },
@@ -406,7 +406,7 @@ async function main() {
     { id: newId('faq'), sortOrder: 4, category: 'Status Changes', question: 'Why did my CURRENTLY UNIQUE bid change to DUPLICATE?',
       answer: 'Uniqueness is provisional until the auction closes. If another participant later submits an accepted bid for the exact same ETB amount, both bids become DUPLICATE and you receive an immediate alert.' },
     { id: newId('faq'), sortOrder: 5, category: 'Prizes', question: 'Is there any guarantee of winning an auction?',
-      answer: 'No. Nati Lotto never guarantees a win. If no bid amount appears exactly once when the auction closes, no winner is declared unless an explicit fallback rule is published for that lot.' },
+      answer: 'No. Geez Bid never guarantees a win. If no bid amount appears exactly once when the auction closes, no winner is declared unless an explicit fallback rule is published for that lot.' },
     { id: newId('faq'), sortOrder: 6, category: 'Super Bid', question: 'What is the Super Bid?',
       answer: 'The Super Bid is our headline lot, usually a car. Only one runs at a time; when it closes, the next Super Bid in the queue opens immediately.' },
   ]);

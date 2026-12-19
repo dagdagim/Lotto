@@ -6,12 +6,12 @@ import '../theme/nati_colors.dart';
 import '../theme/nati_spacing.dart';
 import '../theme/nati_typography.dart';
 
-/// The Nati Lotto mark as a loading indicator.
+/// The Geez Bid mark as a loading indicator.
 ///
 /// Each beat the tile breathes, the vermilion dot (the one lowest unique
 /// bid) hops and lands with a ring rippling out, and a light sheen sweeps
 /// across the tile. With [intro] the mark first assembles itself: the tile
-/// springs in, the "N" rises into place and the dot drops onto its corner.
+/// springs in, the "G" rises into place and the dot drops onto its corner.
 /// Reduced motion shows the still mark.
 class NatiLogoLoader extends StatefulWidget {
   const NatiLogoLoader({
@@ -231,13 +231,13 @@ class _Tile extends StatelessWidget {
                 ),
               ),
         child: Align(
-          alignment: const Alignment(-0.08, 0.12),
+          alignment: const Alignment(-0.3, 0.12),
           child: Opacity(
             opacity: glyphProgress,
             child: Transform.translate(
               offset: Offset(0, size * 0.18 * (1 - glyphProgress)),
               child: Text(
-                'N',
+                'G',
                 style: NatiTypography.serif(
                   fontSize: size * 0.78,
                   color: glyphColor,

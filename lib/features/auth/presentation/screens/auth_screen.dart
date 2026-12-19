@@ -146,7 +146,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Welcome to Nati Lotto',
+                                  'Welcome to Geez Bid',
                                   style: textTheme.headlineMedium,
                                 ),
                                 Text(
@@ -367,7 +367,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   child: Text(
                                     _isRegisterMode
                                         ? 'Already have an account? Sign In'
-                                        : 'New to Nati Lotto? Create an Account',
+                                        : 'New to Geez Bid? Create an Account',
                                   ),
                                 ),
                               ),

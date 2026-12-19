@@ -130,7 +130,7 @@ export class PaymentGateway {
       callback_url: opts.callbackUrl,
       return_url: opts.returnUrl,
       // Chapa allows only letters, digits, spaces, hyphens, underscores and dots here.
-      customization: { title: 'Nati Lotto', description: `Tickets for ${opts.lotCode}`.replace(/[^\w .-]/g, '') },
+      customization: { title: 'Geez Bid', description: `Tickets for ${opts.lotCode}`.replace(/[^\w .-]/g, '') },
       meta: { receipt: intent.receiptId, hide_receipt: 'true' },
     };
     let json: Record<string, unknown>;

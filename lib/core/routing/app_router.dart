@@ -38,7 +38,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     // A cold start on a deep link (a browser refresh, or the payment return
-    // page's "Open Nati Lotto" link to #/my-bids) skips the splash screen,
+    // page's "Open Geez Bid" link to #/my-bids) skips the splash screen,
     // which is where the saved session is restored. Route through it first;
     // it forwards to the requested page once the session is known.
     redirect: (context, state) {

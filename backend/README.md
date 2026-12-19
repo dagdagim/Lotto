@@ -1,4 +1,4 @@
-# Nati Lotto API
+# Geez Bid API
 
 NestJS 12 + Drizzle ORM + PostgreSQL. Base path `/v1`.
 

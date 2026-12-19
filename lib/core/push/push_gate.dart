@@ -112,7 +112,7 @@ Future<bool?> showPushPermissionSheet(BuildContext context) {
             'Results the moment a lot you joined closes',
           ),
           reason(LucideIcons.alarmClock, 'Reminders before a lot closes'),
-          reason(LucideIcons.megaphone, 'News and new lots from Nati Lotto'),
+          reason(LucideIcons.megaphone, 'News and new lots from Geez Bid'),
           const SizedBox(height: NatiSpacing.md),
           NatiButton(
             label: 'Allow notifications',
@@ -177,7 +177,7 @@ class _PushPermissionTileState extends ConsumerState<PushPermissionTile>
         const SnackBar(
           content: Text(
             'Notifications are blocked. Turn them on in your phone\'s '
-            'Settings → Apps → Nati Lotto → Notifications.',
+            'Settings → Apps → Geez Bid → Notifications.',
           ),
         ),
       );

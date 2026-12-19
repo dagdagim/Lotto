@@ -1,4 +1,4 @@
-# Nati Lotto: store listing
+# Geez Bid: store listing
 
 Everything to paste into the TobiyaStudio "Publish New Application" form.
 Files to upload are in `store-listing/upload/`.
@@ -9,7 +9,7 @@ Files to upload are in `store-listing/upload/`.
 
 ### App Name (max 30)
 ```
-Nati Lotto: Lowest Unique Bid
+Geez Bid: Lowest Unique Bid
 ```
 
 ### Short Description (max 80)
@@ -19,7 +19,7 @@ Win cars, phones and more with the lowest unique bid. Built for Ethiopia.
 
 ### Full Description (max 4000)
 ```
-Nati Lotto is a lowest-unique-bid prize platform made for Ethiopia. Pick a prize, buy a ticket at the entry price, and enter one sealed number. When the prize closes, the lowest number that nobody else picked wins.
+Geez Bid is a lowest-unique-bid prize platform made for Ethiopia. Pick a prize, buy a ticket at the entry price, and enter one sealed number. When the prize closes, the lowest number that nobody else picked wins.
 
 HOW IT WORKS
 • Choose a prize: cars, phones, laptops, TVs, home appliances and more.

@@ -1,6 +1,6 @@
-# Nati Lotto Admin
+# Geez Bid Admin
 
-Next.js 16 operations console for the Nati Lotto API.
+Next.js 16 operations console for the Geez Bid API.
 
 ```bash
 cp .env.example .env.local   # NATI_API_URL=http://127.0.0.1:4100

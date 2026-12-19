@@ -53,7 +53,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
         <div className="mb-7 flex items-center gap-2.5 px-3">
           <BrandMark size={30} />
           <div className="leading-tight">
-            <p className="text-[14px] font-medium">Nati Lotto</p>
+            <p className="text-[14px] font-medium">Geez Bid</p>
             <p className="text-[11px] text-on-ink/50">Operations</p>
           </div>
         </div>
@@ -74,7 +74,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
         <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
           <div className="flex items-center gap-2">
             <BrandMark size={26} />
-            <span className="font-medium">Nati Lotto Admin</span>
+            <span className="font-medium">Geez Bid Admin</span>
           </div>
           <form action={logout}>
             <button className="text-[13px] text-fg-2">Sign out</button>

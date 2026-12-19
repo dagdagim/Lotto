@@ -27,7 +27,7 @@ describe('backup sealing', () => {
     const tampered = Buffer.from(sealed);
     tampered[tampered.length - 1] ^= 1;
     expect(() => openDump(tampered, key)).toThrow();
-    expect(() => openDump(Buffer.from('plain text'), key)).toThrow('Not a Nati Lotto backup file');
+    expect(() => openDump(Buffer.from('plain text'), key)).toThrow('Not a Geez Bid backup file');
   });
 
   it('wants a 32-byte key', () => {

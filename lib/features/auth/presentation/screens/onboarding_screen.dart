@@ -129,7 +129,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           const NatiBrandMark(size: 30),
                           const SizedBox(width: 10),
                           Text(
-                            'Nati Lotto',
+                            'Geez Bid',
                             style: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),

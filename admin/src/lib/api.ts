@@ -22,7 +22,7 @@ type Options = {
   anonymous?: boolean;
 };
 
-/** Calls the Nati Lotto API with the admin's token. A 401 ends the session. */
+/** Calls the Geez Bid API with the admin's token. A 401 ends the session. */
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (!options.anonymous) {
@@ -42,7 +42,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   try {
     res = await fetch(`${BASE}${path}`, { method: options.method ?? "GET", headers, body, cache: "no-store" });
   } catch {
-    throw new ApiError(503, "API_UNREACHABLE", "The Nati Lotto API is not reachable. Is the backend running?");
+    throw new ApiError(503, "API_UNREACHABLE", "The Geez Bid API is not reachable. Is the backend running?");
   }
 
   if (res.status === 401 && !options.anonymous) redirect("/auth/expired");

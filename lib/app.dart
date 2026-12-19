@@ -16,7 +16,7 @@ class NatiLottoApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: 'Nati Lotto',
+      title: 'Geez Bid',
       debugShowCheckedModeBanner: false,
       theme: NatiTheme.light(),
       darkTheme: NatiTheme.dark(),

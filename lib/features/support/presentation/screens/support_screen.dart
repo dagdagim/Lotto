@@ -468,7 +468,7 @@ class _MessageBubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                fromSupport ? 'Nati Lotto Support' : 'You',
+                fromSupport ? 'Geez Bid Support' : 'You',
                 style: textTheme.labelSmall?.copyWith(
                   color: fromSupport
                       ? colors.onSuccessTint

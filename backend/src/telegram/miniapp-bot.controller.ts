@@ -19,11 +19,11 @@ type Update = {
 };
 
 const WELCOME = [
-  '<b>Welcome to Nati Lotto 🎟</b>',
+  '<b>Welcome to Geez Bid 🎟</b>',
   '',
   'Pick a prize, choose your bid between 0.01 and 99.99 ETB, and win it if yours is the lowest bid nobody else chose.',
   '',
-  'Tap <b>Open Nati Lotto</b> to play right here in Telegram.',
+  'Tap <b>Open Geez Bid</b> to play right here in Telegram.',
 ].join('\n');
 
 /**
@@ -75,7 +75,7 @@ export class MiniAppBotController {
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [
-                [{ text: '🎟 Open Nati Lotto', web_app: { url: miniAppUrl() } }],
+                [{ text: '🎟 Open Geez Bid', web_app: { url: miniAppUrl() } }],
               ],
             },
           }),

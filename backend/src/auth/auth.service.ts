@@ -43,7 +43,7 @@ export class AuthService {
   private async session(user: UserRow, method: string) {
     if (user.status !== 'active') {
       throw appError(HttpStatus.FORBIDDEN, 'ACCOUNT_SUSPENDED', 'This account is suspended.', {
-        recoveryHint: 'Contact Nati Lotto Support to restore access.',
+        recoveryHint: 'Contact Geez Bid Support to restore access.',
       });
     }
     const { accessToken, expiresIn } = await this.tokens.issue(user.id, { method });
@@ -230,7 +230,7 @@ export class AuthService {
       });
       await this.outbound.sendEmail(
         email,
-        'Reset your Nati Lotto password',
+        'Reset your Geez Bid password',
         `Use this reset token within 30 minutes: ${token}`,
       );
     }

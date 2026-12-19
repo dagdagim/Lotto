@@ -126,11 +126,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   const NatiLogoLoader(
                     size: 76,
                     intro: true,
-                    semanticLabel: 'Nati Lotto is starting',
+                    semanticLabel: 'Geez Bid is starting',
                   ),
                   const SizedBox(height: NatiSpacing.xxs),
                   Text(
-                    'Nati Lotto',
+                    'Geez Bid',
                     style: textTheme.displayLarge?.copyWith(
                       color: colors.onInkDark,
                       letterSpacing: -0.6,

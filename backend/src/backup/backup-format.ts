@@ -175,7 +175,7 @@ export function sealDump(dump: DatabaseDump, key: Buffer): Buffer {
 
 export function openDump(sealed: Buffer, key: Buffer): DatabaseDump {
   if (!sealed.subarray(0, MAGIC.length).equals(MAGIC))
-    throw new Error('Not a Nati Lotto backup file');
+    throw new Error('Not a Geez Bid backup file');
   const iv = sealed.subarray(MAGIC.length, MAGIC.length + IV_BYTES);
   const tag = sealed.subarray(
     MAGIC.length + IV_BYTES,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Semantic colour tokens for Nati Lotto.
+/// Semantic colour tokens for Geez Bid.
 @immutable
 class NatiColors extends ThemeExtension<NatiColors> {
   const NatiColors({

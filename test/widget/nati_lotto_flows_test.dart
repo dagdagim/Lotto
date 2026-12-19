@@ -133,7 +133,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Auth screen -> email sign-in (demo repository accepts any 8+ char password).
-      expect(find.text('Welcome to Nati Lotto'), findsOneWidget);
+      expect(find.text('Welcome to Geez Bid'), findsOneWidget);
       await tester.tap(find.text('Email'));
       await tester.pumpAndSettle();
       // "Get Started" opens the form in create-account mode.

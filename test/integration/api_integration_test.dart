@@ -1,4 +1,4 @@
-// Runs the app's API repositories against a live Nati Lotto backend.
+// Runs the app's API repositories against a live Geez Bid backend.
 //
 //   NATI_API_TEST_URL=http://127.0.0.1:4100/v1 flutter test test/integration
 //

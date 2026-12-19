@@ -171,7 +171,7 @@ export class BiddingController {
     const { status } = await this.bidding.confirmFromProvider(intentId);
     const web = process.env.APP_WEB_URL ?? 'https://natilotto.pro.et';
     const toApp = to === 'app';
-    const back = toApp ? 'Go back to the Nati Lotto app' : 'Go back to the Nati Lotto tab';
+    const back = toApp ? 'Go back to the Geez Bid app' : 'Go back to the Geez Bid tab';
     const copy = {
       paid: ['Payment received', `Your tickets are being issued. ${back} to see them.`],
       pending: ['Payment is being confirmed', `This can take a moment. ${back}; it updates on its own.`],
@@ -185,12 +185,12 @@ export class BiddingController {
       ? `intent://payment/${encodeURIComponent(intentId)}#Intent;scheme=natilotto;package=${androidPackage};` +
         `S.browser_fallback_url=${encodeURIComponent(`${web}/#/my-bids`)};end`
       : `${web}/#/my-bids`;
-    const button = toApp ? 'Back to the app' : 'Open Nati Lotto';
+    const button = toApp ? 'Back to the app' : 'Open Geez Bid';
     const autoOpen = toApp
       ? `<script>setTimeout(function(){location.href=${JSON.stringify(href).replace(/</g, '\\u003c')}},400)</script>`
       : '';
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(copy[0])} · Nati Lotto</title>
+<title>${escapeHtml(copy[0])} · Geez Bid</title>
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#F6F2EA;color:#17150F;display:grid;place-items:center;min-height:100vh}
 main{max-width:420px;padding:32px;text-align:center}h1{font-weight:600;font-size:26px;margin:0 0 12px}p{color:#5b564c;line-height:1.5}
 a{display:inline-block;margin-top:20px;background:#17150F;color:#F6F2EA;padding:14px 22px;border-radius:999px;text-decoration:none;font-weight:600}</style></head>

@@ -4,7 +4,7 @@ import '../../../core/network/api_errors.dart';
 import '../domain/models/auction.dart';
 import 'auction_repository.dart';
 
-/// Auctions from the Nati Lotto API (`GET /auctions`, `GET /auctions/:id`).
+/// Auctions from the Geez Bid API (`GET /auctions`, `GET /auctions/:id`).
 class ApiAuctionRepository implements AuctionRepository {
   ApiAuctionRepository(this._api);
 

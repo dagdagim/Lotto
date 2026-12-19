@@ -100,7 +100,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: NatiSpacing.xs),
                           Text(
-                            'Enter the email linked to your Nati Lotto profile to receive a secure reset link.',
+                            'Enter the email linked to your Geez Bid profile to receive a secure reset link.',
                             style: textTheme.bodyLarge,
                           ),
                           const SizedBox(height: NatiSpacing.lg),

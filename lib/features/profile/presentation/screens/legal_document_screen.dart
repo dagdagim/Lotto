@@ -19,7 +19,7 @@ class LegalDocumentScreen extends StatelessWidget {
         ? const [
             (
               '1. Eligibility & Participation',
-              'Nati Lotto is available to residents in Ethiopia aged 18 years or older with a verified +251 mobile number or email account.',
+              'Geez Bid is available to residents in Ethiopia aged 18 years or older with a verified +251 mobile number or email account.',
             ),
             (
               '2. Ticket Purchase & Pricing',
@@ -27,7 +27,7 @@ class LegalDocumentScreen extends StatelessWidget {
             ),
             (
               '3. Unique Lowest-Bid Determination',
-              'A bid is provisionally unique only while exactly one accepted ticket across the entire auction holds that amount. Final winner calculation occurs exclusively on Nati Lotto servers after auction closure. Outcomes are never guaranteed; if no unique bid exists, no winner is declared unless stated otherwise for that lot.',
+              'A bid is provisionally unique only while exactly one accepted ticket across the entire auction holds that amount. Final winner calculation occurs exclusively on Geez Bid servers after auction closure. Outcomes are never guaranteed; if no unique bid exists, no winner is declared unless stated otherwise for that lot.',
             ),
             (
               '4. Payment Verification & Reconciliation',

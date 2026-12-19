@@ -203,7 +203,7 @@ Future<bool?> showUpdateSheet(BuildContext context, AppRelease release) {
   return showNatiBottomSheet<bool>(
     context: context,
     title: 'Update available',
-    subtitle: 'Nati Lotto ${release.version} is ready to download.',
+    subtitle: 'Geez Bid ${release.version} is ready to download.',
     builder: (sheetContext) => _UpdateBody(
       release: release,
       onUpdate: () {
@@ -227,7 +227,7 @@ Future<void> showRequiredUpdateDialog(
       canPop: false,
       child: AlertDialog(
         icon: const Icon(LucideIcons.download),
-        title: const Text('Please update Nati Lotto'),
+        title: const Text('Please update Geez Bid'),
         content: _UpdateBody(
           release: release,
           lead:
@@ -324,8 +324,8 @@ class AppVersionTile extends ConsumerWidget {
     final info = ref.watch(installedVersionProvider).valueOrNull;
     final update = ref.watch(availableUpdateProvider).valueOrNull;
     final installed = info == null
-        ? 'Nati Lotto'
-        : 'Nati Lotto ${info.version} (${buildNumberOf(info.buildNumber)})';
+        ? 'Geez Bid'
+        : 'Geez Bid ${info.version} (${buildNumberOf(info.buildNumber)})';
 
     return ListTile(
       minVerticalPadding: 14,

@@ -8,7 +8,7 @@ import '../../../core/utils/etb_formatter.dart';
 import '../domain/models/user_profile.dart';
 import 'auth_repository.dart';
 
-/// Sign-in against the Nati Lotto API. The access token lives in [TokenStore].
+/// Sign-in against the Geez Bid API. The access token lives in [TokenStore].
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(this._api, this._tokens);
 
@@ -56,7 +56,7 @@ class ApiAuthRepository implements AuthRepository {
     // Sandbox servers return the code so development needs no SMS gateway.
     final devCode = res.data?['devCode'];
     if (devCode != null && kDebugMode) {
-      debugPrint('[Nati Lotto] Sandbox OTP for $phoneE164: $devCode');
+      debugPrint('[Geez Bid] Sandbox OTP for $phoneE164: $devCode');
     }
   });
 

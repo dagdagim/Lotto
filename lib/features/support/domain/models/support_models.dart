@@ -42,7 +42,7 @@ class SupportMessage extends Equatable {
 
   final String id;
 
-  /// Written by the Nati Lotto support team; otherwise by the member.
+  /// Written by the Geez Bid support team; otherwise by the member.
   final bool fromSupport;
   final String body;
   final DateTime createdAt;

@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <section className="relative hidden overflow-hidden bg-ink p-12 text-on-ink lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
           <BrandMark size={40} />
-          <span className="text-[15px] font-medium tracking-wide">Nati Lotto</span>
+          <span className="text-[15px] font-medium tracking-wide">Geez Bid</span>
         </div>
         <div>
           <p className="eyebrow !text-brass-light">Operations console</p>
@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <BrandMark size={36} />
-            <span className="font-medium">Nati Lotto Admin</span>
+            <span className="font-medium">Geez Bid Admin</span>
           </div>
           <h2 className="font-serif text-[40px] leading-none">Sign in</h2>
           <p className="mt-2 text-fg-2">Admin and operator accounts only.</p>

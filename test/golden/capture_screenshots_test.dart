@@ -143,7 +143,7 @@ Future<Widget> _buildApp({
 }
 
 void main() {
-  testWidgets('Render and save screenshots of major Nati Lotto screens', (
+  testWidgets('Render and save screenshots of major Geez Bid screens', (
     tester,
   ) async {
     await tester.runAsync(() async {
