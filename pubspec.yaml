@@ -29,6 +29,7 @@ dependencies:
   image_picker: ^1.2.2
   package_info_plus: ^10.2.2
 
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

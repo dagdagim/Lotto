@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/nati_spacing.dart';
 import '../../../../core/widgets/nati_card.dart';

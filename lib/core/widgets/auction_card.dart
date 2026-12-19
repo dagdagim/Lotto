@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../features/auctions/domain/models/auction.dart';
@@ -94,7 +94,11 @@ class _LiveShowcaseAuctionCardState extends State<LiveShowcaseAuctionCard>
                 fit: bounded ? StackFit.expand : StackFit.loose,
                 children: [
                   widget.heroTag != null
-                      ? Hero(tag: widget.heroTag!, child: media)
+                      ? Hero(
+                          tag: widget.heroTag!,
+                          createRectTween: natiHeroRectTween,
+                          child: media,
+                        )
                       : media,
                   Positioned(
                     top: 12,
@@ -224,7 +228,11 @@ class _SuperBidShowcaseCardState extends State<SuperBidShowcaseCard>
                 fit: bounded ? StackFit.expand : StackFit.loose,
                 children: [
                   widget.heroTag != null
-                      ? Hero(tag: widget.heroTag!, child: media)
+                      ? Hero(
+                          tag: widget.heroTag!,
+                          createRectTween: natiHeroRectTween,
+                          child: media,
+                        )
                       : media,
                   Positioned(
                     left: 0,
@@ -414,7 +422,11 @@ class _FlashShowcaseAuctionCardState extends State<FlashShowcaseAuctionCard>
                 fit: bounded ? StackFit.expand : StackFit.loose,
                 children: [
                   widget.heroTag != null
-                      ? Hero(tag: widget.heroTag!, child: media)
+                      ? Hero(
+                          tag: widget.heroTag!,
+                          createRectTween: natiHeroRectTween,
+                          child: media,
+                        )
                       : media,
                   Positioned(
                     top: 12,
@@ -622,7 +634,13 @@ class AuctionCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  heroTag != null ? Hero(tag: heroTag!, child: image) : image,
+                  heroTag != null
+                      ? Hero(
+                          tag: heroTag!,
+                          createRectTween: natiHeroRectTween,
+                          child: image,
+                        )
+                      : image,
                   Positioned(
                     top: 10,
                     left: 10,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -33,6 +33,38 @@ import '../update/app_update.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// A route whose page is a material_ui [MaterialPage]. go_router only builds
+/// Material pages (with their slide-in transitions) when it finds the legacy
+/// `package:flutter/material.dart` MaterialApp, so without this every screen
+/// would appear without a transition.
+GoRoute _route({
+  required String path,
+  required Widget Function(BuildContext context, GoRouterState state) builder,
+  GlobalKey<NavigatorState>? parentNavigatorKey,
+  List<RouteBase> routes = const <RouteBase>[],
+}) {
+  return GoRoute(
+    path: path,
+    parentNavigatorKey: parentNavigatorKey,
+    routes: routes,
+    pageBuilder: (context, state) =>
+        _materialPage(state, builder(context, state)),
+  );
+}
+
+Page<void> _materialPage(GoRouterState state, Widget child) {
+  return MaterialPage<void>(
+    key: state.pageKey,
+    name: state.name ?? state.path,
+    arguments: <String, String>{
+      ...state.pathParameters,
+      ...state.uri.queryParameters,
+    },
+    restorationId: state.pageKey.value,
+    child: child,
+  );
+}
+
 final goRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -52,24 +84,26 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         queryParameters: {'from': state.uri.toString()},
       ).toString();
     },
+    errorPageBuilder: (context, state) =>
+        _materialPage(state, const _PageNotFound()),
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
-      GoRoute(
+      _route(path: '/', builder: (context, state) => const SplashScreen()),
+      _route(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
       ),
-      GoRoute(
+      _route(
         path: '/auth',
         builder: (context, state) {
           final mode = state.uri.queryParameters['mode'];
           return AuthScreen(initialSignIn: mode != 'register');
         },
         routes: [
-          GoRoute(
+          _route(
             path: 'complete-profile',
             builder: (context, state) => const CompletePhoneProfileScreen(),
           ),
-          GoRoute(
+          _route(
             path: 'otp',
             builder: (context, state) {
               final phone =
@@ -77,7 +111,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               return OtpVerificationScreen(phoneE164: phone);
             },
           ),
-          GoRoute(
+          _route(
             path: 'forgot-password',
             builder: (context, state) => const ForgotPasswordScreen(),
           ),
@@ -94,7 +128,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(
+              _route(
                 path: '/home',
                 builder: (context, state) => const HomeScreen(),
               ),
@@ -102,7 +136,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
+              _route(
                 path: '/auctions',
                 builder: (context, state) => const AuctionsScreen(),
               ),
@@ -110,7 +144,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
+              _route(
                 path: '/my-bids',
                 builder: (context, state) => const MyBidsScreen(),
               ),
@@ -118,7 +152,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
+              _route(
                 path: '/profile',
                 builder: (context, state) => const ProfileScreen(),
               ),
@@ -126,7 +160,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
+      _route(
         path: '/auctions/:id',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) {
@@ -135,7 +169,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           return AuctionDetailScreen(auctionId: id, heroTag: hero);
         },
         routes: [
-          GoRoute(
+          _route(
             path: 'bid',
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) {
@@ -146,7 +180,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               );
             },
           ),
-          GoRoute(
+          _route(
             path: 'success',
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) {
@@ -164,27 +198,27 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
+      _route(
         path: '/notifications',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const NotificationsScreen(),
       ),
-      GoRoute(
+      _route(
         path: '/winners',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const WinnersScreen(),
       ),
-      GoRoute(
+      _route(
         path: '/support',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SupportScreen(),
       ),
-      GoRoute(
+      _route(
         path: '/wallet',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const WalletScreen(),
         routes: [
-          GoRoute(
+          _route(
             path: 'deposit',
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) => DepositScreen(
@@ -195,18 +229,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
+      _route(
         path: '/profile/payments',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const PaymentHistoryScreen(),
       ),
-      GoRoute(
+      _route(
         path: '/profile/terms',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             const LegalDocumentScreen(kind: LegalDocumentKind.terms),
       ),
-      GoRoute(
+      _route(
         path: '/profile/privacy',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
@@ -365,6 +399,35 @@ class NatiBottomNavBar extends StatelessWidget {
                 ),
               );
             }),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageNotFound extends StatelessWidget {
+  const _PageNotFound();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Page not found',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => context.go('/home'),
+                child: const Text('Go to Home'),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/nati_colors.dart';
 import '../theme/nati_spacing.dart';
 import 'nati_product_image.dart';
+
+/// Material's curved hero flight. go_router picks it only for the legacy
+/// MaterialApp, so heroes in this app ask for it themselves.
+RectTween natiHeroRectTween(Rect? begin, Rect? end) =>
+    MaterialRectArcTween(begin: begin, end: end);
 
 /// Interactive 3D product stage with gentle hover levitation, dynamic studio
 /// ground shadow, and finger-drag 3D perspective rotation (`Matrix4`).
@@ -97,7 +102,11 @@ class _Nati3DProductStageState extends State<Nati3DProductStage>
     );
 
     final heroImage = widget.heroTag != null
-        ? Hero(tag: widget.heroTag!, child: image)
+        ? Hero(
+            tag: widget.heroTag!,
+            createRectTween: natiHeroRectTween,
+            child: image,
+          )
         : image;
 
     return GestureDetector(
