@@ -15,7 +15,7 @@ void main() {
       );
 
       expect(profile.phoneE164, phone);
-      expect(profile.fullName, 'Nati Member');
+      expect(profile.fullName, 'Geez Member');
       expect(profile.email, isNull);
       expect(profile.needsProfileCompletion, isTrue);
 
@@ -25,6 +25,10 @@ void main() {
       expect(completed.fullName, 'Abebe Kebede');
       expect(completed.email, isNull);
       expect(completed.needsProfileCompletion, isFalse);
+
+      // Accounts created before the rename still carry the old placeholder.
+      final legacy = profile.copyWith(fullName: 'Nati Member');
+      expect(legacy.needsProfileCompletion, isTrue);
     },
   );
 }

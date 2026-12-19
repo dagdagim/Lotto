@@ -517,7 +517,7 @@ class _BidCheckoutScreenState extends ConsumerState<BidCheckoutScreen> {
   }
 }
 
-/// Nati Wallet: the way to pay until the payment providers go live.
+/// Geez Wallet: the way to pay until the payment providers go live.
 class _WalletMethodCard extends StatelessWidget {
   const _WalletMethodCard({
     required this.wallet,
@@ -548,8 +548,8 @@ class _WalletMethodCard extends StatelessWidget {
       button: true,
       selected: selected,
       label: balance == null
-          ? 'Nati Wallet'
-          : 'Nati Wallet, balance ${formatEtb(balance)} birr',
+          ? 'Geez Wallet'
+          : 'Geez Wallet, balance ${formatEtb(balance)} birr',
       child: NatiCard(
         onTap: enabled ? onTap : null,
         elevated: false,
@@ -570,7 +570,7 @@ class _WalletMethodCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Nati Wallet',
+                    'Geez Wallet',
                     style: textTheme.labelLarge?.copyWith(color: fg),
                   ),
                   const SizedBox(height: 2),

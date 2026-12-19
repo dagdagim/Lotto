@@ -72,7 +72,9 @@ class UserProfile extends Equatable {
   final NotificationPreferences notificationPreferences;
 
   bool get needsProfileCompletion =>
-      fullName.trim().isEmpty || fullName == 'Nati Member';
+      fullName.trim().isEmpty ||
+      fullName == 'Geez Member' ||
+      fullName == 'Nati Member';
 
   String get firstName {
     final parts = fullName.trim().split(RegExp(r'\s+'));

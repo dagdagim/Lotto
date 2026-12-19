@@ -54,7 +54,7 @@ abstract final class DemoCatalog {
         ticketPriceEtb: AuctionRules.ticketPriceEtb,
         imageAssets: const ['assets/images/products/macbook_air_m3.jpg'],
         condition: 'Brand New, Factory Sealed',
-        warrantySummary: '1-Year Apple International Warranty + Nati Care',
+        warrantySummary: '1-Year Apple International Warranty + Geez Care',
         specs: const [
           ProductSpec(label: 'Processor', value: 'Apple M3 8-Core CPU'),
           ProductSpec(label: 'Memory', value: '16GB Unified RAM'),

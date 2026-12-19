@@ -79,7 +79,7 @@ const depositColumns = {
 };
 
 /**
- * Nati Wallet. Members send money to the Telebirr or CBE account, claim it
+ * Geez Wallet. Members send money to the Telebirr or CBE account, claim it
  * with a transaction id or screenshot, and an admin approves the claim. The
  * balance pays for tickets. The balance only ever changes in the same
  * transaction as a wallet_ledger row, and unique indexes on the ledger make

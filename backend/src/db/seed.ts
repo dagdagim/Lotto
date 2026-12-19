@@ -155,7 +155,7 @@ async function main() {
       subtitle: '16GB Unified Memory • 512GB SSD',
       description: 'Factory-sealed Apple MacBook Air 15-inch (M3, Midnight) with official warranty and Addis Ababa pickup or insured courier.',
       category: 'electronics', status: 'live', retailValueEtb: 285_000, images: [img('macbook_air_m3.jpg')],
-      condition: 'Brand New, Factory Sealed', warrantySummary: '1-Year Apple International Warranty + Nati Care',
+      condition: 'Brand New, Factory Sealed', warrantySummary: '1-Year Apple International Warranty + Geez Care',
       specs: [
         { label: 'Processor', value: 'Apple M3 8-Core CPU' }, { label: 'Memory', value: '16GB Unified RAM' },
         { label: 'Storage', value: '512GB NVMe SSD' }, { label: 'Display', value: '15.3" Liquid Retina' },

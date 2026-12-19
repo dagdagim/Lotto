@@ -315,7 +315,7 @@ class ProfileScreen extends ConsumerWidget {
                           children: [
                             _ProfileActionTile(
                               icon: LucideIcons.wallet,
-                              title: 'Nati Wallet',
+                              title: 'Geez Wallet',
                               subtitle: switch (ref
                                   .watch(walletProvider)
                                   .valueOrNull) {

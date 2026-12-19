@@ -4,7 +4,7 @@ import '../../../../core/providers/app_providers.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../domain/models/wallet.dart';
 
-/// The member's Nati Wallet: balance, deposit accounts and history.
+/// The member's Geez Wallet: balance, deposit accounts and history.
 class WalletNotifier extends AsyncNotifier<WalletSummary> {
   @override
   Future<WalletSummary> build() {

@@ -25,7 +25,7 @@ class WalletScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Nati Wallet')),
+      appBar: AppBar(title: const Text('Geez Wallet')),
       body: SafeArea(
         child: walletAsync.when(
           skipLoadingOnReload: true,

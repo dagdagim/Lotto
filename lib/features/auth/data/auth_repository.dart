@@ -84,7 +84,7 @@ class DemoAuthRepository implements AuthRepository {
         EtbFormatter.normalizeEthiopianPhone(phoneE164) ?? phoneE164;
     _currentUser = UserProfile(
       id: 'usr_phone_${normalized.substring(4)}',
-      fullName: 'Nati Member',
+      fullName: 'Geez Member',
       phoneE164: normalized,
       email: null,
       city: 'Addis Ababa',

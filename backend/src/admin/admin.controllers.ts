@@ -436,7 +436,7 @@ export class AdminAccountsController {
 }
 
 // ---------------------------------------------------------------------------
-// Nati Wallet deposits (manual Telebirr / CBE top-ups)
+// Geez Wallet deposits (manual Telebirr / CBE top-ups)
 // ---------------------------------------------------------------------------
 
 @AdminOnly()

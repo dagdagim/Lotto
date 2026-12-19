@@ -11,7 +11,7 @@ enum PaymentProviderMethod {
   bankCard;
 
   String get title => switch (this) {
-    PaymentProviderMethod.wallet => 'Nati Wallet',
+    PaymentProviderMethod.wallet => 'Geez Wallet',
     PaymentProviderMethod.telebirr => 'Telebirr',
     PaymentProviderMethod.cbeBirr => 'CBE Birr',
     PaymentProviderMethod.chapa => 'Chapa Instant Pay',

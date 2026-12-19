@@ -106,7 +106,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentIntentRow['method'], string> =
   cbe_birr: 'CBE Birr',
   chapa: 'Chapa Instant Pay',
   bank_card: 'Visa / Mastercard',
-  wallet: 'Nati Wallet',
+  wallet: 'Geez Wallet',
 };
 
 export type BidJoinRow = {

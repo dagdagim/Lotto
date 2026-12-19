@@ -227,7 +227,7 @@ export class BiddingService {
   }
 
   // -------------------------------------------------------------------------
-  // Nati Wallet
+  // Geez Wallet
   // -------------------------------------------------------------------------
 
   /**
@@ -272,7 +272,7 @@ export class BiddingService {
     if (method === 'wallet' || this.gateway.isSandbox) return;
     if (this.gateway.isTestMode(method)) {
       throw appError(HttpStatus.CONFLICT, 'PAYMENT_METHOD_UNAVAILABLE', `${PAYMENT_METHOD_LABELS[method]} is coming soon.`, {
-        recoveryHint: 'Pay with your Nati Wallet: add money by Telebirr or CBE transfer.',
+        recoveryHint: 'Pay with your Geez Wallet: add money by Telebirr or CBE transfer.',
       });
     }
   }
@@ -309,7 +309,7 @@ export class BiddingService {
       checkout = await this.gateway.startCheckout(
         intent,
         {
-          firstName: firstName ?? 'Nati',
+          firstName: firstName ?? 'Geez',
           lastName: rest.join(' ') || 'Member',
           email: payer?.email ?? null,
           phoneE164: payer?.phoneE164 ?? null,

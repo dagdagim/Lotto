@@ -112,7 +112,7 @@ export class AuthService {
       // as gambling, and carriers want the purpose and a do-not-share warning in OTP texts.
       await this.outbound.sendSms(
         phone,
-        `Your Nati sign-in code is ${code}. It expires in 5 minutes. Do not share it with anyone.`,
+        `Your Geez sign-in code is ${code}. It expires in 5 minutes. Do not share it with anyone.`,
       );
     } catch (error) {
       // The gateway's reason goes to the log; the member gets a clear, retryable error, not a 500.
@@ -171,7 +171,7 @@ export class AuthService {
 
     const [user] = await this.db
       .insert(users)
-      .values({ id: newId('usr'), fullName: 'Nati Member', phoneE164: phone, phoneVerified: true })
+      .values({ id: newId('usr'), fullName: 'Geez Member', phoneE164: phone, phoneVerified: true })
       .onConflictDoUpdate({ target: users.phoneE164, set: { phoneVerified: true, lastSeenAt: new Date() } })
       .returning();
     return this.session(user, 'otp');
