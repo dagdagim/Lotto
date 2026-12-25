@@ -254,7 +254,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Retail value ${EtbFormatter.formatWholeEtb(auction.retailValueEtb)} • ${auction.lotCode}',
+                                  auction.lotCode,
                                   style: textTheme.bodyMedium,
                                 ),
                                 const SizedBox(height: NatiSpacing.md),

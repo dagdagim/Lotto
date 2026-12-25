@@ -176,7 +176,8 @@ class _LiveShowcaseAuctionCardState extends State<LiveShowcaseAuctionCard>
 }
 
 /// The headline lot. A dark ink plate with brass detailing, serif title and a
-/// three-column ledger: prize value, entry and participants.
+/// two-column ledger: entry and participants. The prize's worth is not shown
+/// to players.
 class SuperBidShowcaseCard extends StatefulWidget {
   const SuperBidShowcaseCard({
     super.key,
@@ -208,7 +209,7 @@ class _SuperBidShowcaseCardState extends State<SuperBidShowcaseCard>
     return Semantics(
       button: true,
       label:
-          'Super Bid, lot ${auction.lotNumber}, ${auction.title}, prize value ${EtbFormatter.formatWholeEtb(auction.retailValueEtb)}, ${auction.ticketPriceEtb} ETB entry, closes in ${EtbFormatter.formatCountdown(remaining)}',
+          'Super Bid, lot ${auction.lotNumber}, ${auction.title}, ${auction.ticketPriceEtb} ETB entry, closes in ${EtbFormatter.formatCountdown(remaining)}',
       child: NatiTapScale(
         child: _Plate(
           color: ink,
@@ -321,22 +322,10 @@ class _SuperBidShowcaseCardState extends State<SuperBidShowcaseCard>
                               Expanded(
                                 flex: 5,
                                 child: _LedgerCell(
-                                  label: 'PRIZE VALUE',
-                                  value: EtbFormatter.formatWholeEtb(
-                                    auction.retailValueEtb,
-                                  ),
-                                  labelColor: onInk.withValues(alpha: 0.5),
-                                  valueColor: _brass,
-                                ),
-                              ),
-                              _RuleV(color: onInk.withValues(alpha: 0.12)),
-                              Expanded(
-                                flex: 3,
-                                child: _LedgerCell(
                                   label: 'ENTRY',
                                   value: '${auction.ticketPriceEtb} ETB',
                                   labelColor: onInk.withValues(alpha: 0.5),
-                                  valueColor: onInk,
+                                  valueColor: _brass,
                                 ),
                               ),
                               _RuleV(color: onInk.withValues(alpha: 0.12)),
@@ -518,7 +507,7 @@ class _FlashShowcaseAuctionCardState extends State<FlashShowcaseAuctionCard>
 }
 
 /// Catalogue plate used in grids: photograph, lot number, title, and a ledger
-/// row with prize value and entry fee.
+/// row with players joined and entry fee. The prize's worth is not shown.
 class AuctionCard extends StatelessWidget {
   const AuctionCard({
     super.key,
@@ -589,9 +578,9 @@ class AuctionCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _LedgerCell(
-                      label: 'WORTH',
-                      value: EtbFormatter.formatWholeEtb(
-                        auction.retailValueEtb,
+                      label: 'JOINED',
+                      value: _groupThousands(
+                        auction.aggregateStats.uniqueParticipantsCount,
                       ),
                       labelColor: colors.textTertiary,
                       valueColor: colors.textPrimary,
@@ -620,7 +609,7 @@ class AuctionCard extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '${auction.title}, lot ${auction.lotNumber}, retail value ${EtbFormatter.formatWholeEtb(auction.retailValueEtb)}, ${auction.ticketPriceEtb} ETB ticket',
+          '${auction.title}, lot ${auction.lotNumber}, ${auction.ticketPriceEtb} ETB ticket',
       child: NatiTapScale(
         child: _Plate(
           color: colors.surface,
