@@ -51,7 +51,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-ink px-3 py-5 text-on-ink md:flex">
         <div className="mb-7 flex items-center gap-2.5 px-3">
-          <BrandMark size={30} />
+          <BrandMark size={30} onInk />
           <div className="leading-tight">
             <p className="text-[14px] font-medium">Geez Bid</p>
             <p className="text-[11px] text-on-ink/50">Operations</p>

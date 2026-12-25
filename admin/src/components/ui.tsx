@@ -5,15 +5,37 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
-export function BrandMark({ size = 36 }: { size?: number }) {
+/**
+ * The Geez Bid mark, drawn like the app's NatiBrandMark: an ink tile, an
+ * italic serif "G" at Flutter's Alignment(-0.3, 0.12) and the vermilion dot.
+ * Pass onInk where it sits on an ink background.
+ */
+export function BrandMark({ size = 36, onInk = false }: { size?: number; onInk?: boolean }) {
+  const glyph = size * 0.78;
   return (
     <span
       aria-hidden
-      className="relative inline-flex shrink-0 items-center justify-center bg-ink text-on-ink"
+      className={cx(
+        "relative inline-block shrink-0 overflow-hidden",
+        // On ink backgrounds the tile turns cream, as in the app's dark theme.
+        onInk ? "bg-on-ink text-ink" : "bg-ink text-on-ink",
+      )}
       style={{ width: size, height: size, borderRadius: size * 0.26 }}
     >
-      <span className="font-serif italic leading-none" style={{ fontSize: size * 0.74, marginTop: size * 0.08 }}>
-        N
+      <span
+        className="absolute font-serif italic leading-none"
+        style={{
+          fontSize: glyph,
+          left: "35%",
+          top: "56%",
+          // Alignment(-0.3, 0.12) puts the box 35% / 56% of the free space
+          // in; the margin moves the baseline to where Flutter's height: 1.0
+          // puts it (Instrument Serif's ascent is 0.99, descent 0.31).
+          transform: "translate(-35%, -56%)",
+          marginTop: -glyph * 0.0785,
+        }}
+      >
+        G
       </span>
       <span
         className="absolute rounded-full bg-vermilion"

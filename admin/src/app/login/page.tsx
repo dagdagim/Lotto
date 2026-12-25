@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <section className="relative hidden overflow-hidden bg-ink p-12 text-on-ink lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
-          <BrandMark size={40} />
+          <BrandMark size={40} onInk />
           <span className="text-[15px] font-medium tracking-wide">Geez Bid</span>
         </div>
         <div>
