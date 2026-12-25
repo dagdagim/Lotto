@@ -1,11 +1,12 @@
 {
   "android": {
-    "version": "1.0.5",
-    "build": 6,
+    "version": "1.0.6",
+    "build": 7,
     "url": "https://nati-lotto.vercel.app/nati-lotto.apk",
     "minBuild": 0,
     "notes": [
-      "Cleaner prize cards that show how many players joined",
+      "Updates now download right inside the app, no browser needed",
+      "A festive surprise while the update downloads",
       "Small fixes and improvements"
     ]
   }

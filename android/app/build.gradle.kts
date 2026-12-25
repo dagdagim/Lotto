@@ -93,4 +93,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // FileProvider for the in-app updater (MainActivity.kt).
+    implementation("androidx.core:core:1.13.1")
 }

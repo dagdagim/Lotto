@@ -12,6 +12,8 @@ import '../theme/nati_colors.dart';
 import '../theme/nati_spacing.dart';
 import '../widgets/nati_bottom_sheet.dart';
 import '../widgets/nati_button.dart';
+import 'apk_updater.dart';
+import 'update_progress_scene.dart';
 
 /// The newest Android build, published next to the APK on the website
 /// (web/app-version.json). Both go out in the same deploy, so the notice
@@ -142,6 +144,7 @@ final availableUpdateProvider = FutureProvider<AppUpdate?>((ref) async {
   }
 });
 
+/// Fallback when the in-app download can't finish: the browser downloads it.
 Future<void> openUpdateDownload(AppRelease release) =>
     launchUrl(Uri.parse(release.url), mode: LaunchMode.externalApplication);
 
@@ -198,24 +201,21 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// True when the member chose to download it.
+/// Closing it (or "Later") puts the offer off for a day; starting the update
+/// keeps the sheet open through download and install.
 Future<bool?> showUpdateSheet(BuildContext context, AppRelease release) {
   return showNatiBottomSheet<bool>(
     context: context,
     title: 'Update available',
     subtitle: 'Geez Bid ${release.version} is ready to download.',
-    builder: (sheetContext) => _UpdateBody(
+    builder: (sheetContext) => UpdateFlow(
       release: release,
-      onUpdate: () {
-        openUpdateDownload(release);
-        Navigator.of(sheetContext).pop(true);
-      },
       onLater: () => Navigator.of(sheetContext).pop(false),
     ),
   );
 }
 
-/// Blocks the app until the member downloads the required version.
+/// Blocks the app until the member installs the required version.
 Future<void> showRequiredUpdateDialog(
   BuildContext context,
   AppRelease release,
@@ -228,26 +228,308 @@ Future<void> showRequiredUpdateDialog(
       child: AlertDialog(
         icon: const Icon(LucideIcons.download),
         title: const Text('Please update Geez Bid'),
-        content: _UpdateBody(
-          release: release,
-          lead:
-              'This version is no longer supported. Download '
-              '${release.version} to keep playing.',
-          onUpdate: () => openUpdateDownload(release),
+        content: SingleChildScrollView(
+          child: UpdateFlow(
+            release: release,
+            lead:
+                'This version is no longer supported. Update to '
+                '${release.version} to keep playing.',
+          ),
         ),
       ),
     ),
   );
 }
 
-class _UpdateBody extends StatelessWidget {
-  const _UpdateBody({
+enum _UpdatePhase { offer, downloading, needsPermission, installing, failed }
+
+/// Offers the update, downloads it inside the app with the progress scene,
+/// then opens Android's installer. Nothing goes through the browser unless
+/// the download fails and the member chooses it.
+class UpdateFlow extends ConsumerStatefulWidget {
+  const UpdateFlow({
+    super.key,
+    required this.release,
+    this.onLater,
+    this.lead,
+    this.festive,
+  });
+
+  final AppRelease release;
+  final VoidCallback? onLater;
+  final String? lead;
+
+  /// Christmas look; by default it follows the date.
+  final bool? festive;
+
+  @override
+  ConsumerState<UpdateFlow> createState() => _UpdateFlowState();
+}
+
+class _UpdateFlowState extends ConsumerState<UpdateFlow> {
+  _UpdatePhase _phase = _UpdatePhase.offer;
+  int _received = 0;
+  int _total = -1;
+  String? _path;
+  CancelToken? _cancel;
+  DateTime _lastPaint = DateTime.fromMillisecondsSinceEpoch(0);
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from the "Install unknown apps" switch: carry on by itself.
+    _lifecycle = AppLifecycleListener(onResume: _resumeAfterSettings);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _cancel?.cancel('closed');
+    super.dispose();
+  }
+
+  double? get _progress =>
+      _total > 0 ? (_received / _total).clamp(0.0, 1.0) : null;
+
+  Future<void> _download() async {
+    final updater = ref.read(apkUpdaterProvider);
+    final cancel = CancelToken();
+    setState(() {
+      _phase = _UpdatePhase.downloading;
+      _received = 0;
+      _total = -1;
+      _cancel = cancel;
+    });
+    try {
+      final path = await updater.download(
+        url: widget.release.url,
+        build: widget.release.build,
+        cancelToken: cancel,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          final now = DateTime.now();
+          // About 20 updates a second is plenty for the picture.
+          if (received < total &&
+              now.difference(_lastPaint) < const Duration(milliseconds: 50)) {
+            return;
+          }
+          _lastPaint = now;
+          setState(() {
+            _received = received;
+            _total = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _path = path;
+        _total = _total > 0 ? _total : 1;
+        _received = _total;
+      });
+      // Let the jar fill to the brim and the puller cheer first.
+      await Future<void>.delayed(const Duration(milliseconds: 1400));
+      if (mounted) await _install();
+    } on DioException catch (e) {
+      if (!mounted) return;
+      setState(
+        () => _phase = CancelToken.isCancel(e)
+            ? _UpdatePhase.offer
+            : _UpdatePhase.failed,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _phase = _UpdatePhase.failed);
+    }
+  }
+
+  /// True while an install request is on its way to Android, so a second
+  /// resume (the installer's own screens pause and resume the app) does not
+  /// open the installer twice.
+  bool _installBusy = false;
+
+  Future<void> _install() async {
+    final path = _path;
+    if (path == null || _installBusy) return;
+    _installBusy = true;
+    final updater = ref.read(apkUpdaterProvider);
+    try {
+      if (!await updater.canInstall()) {
+        if (mounted) setState(() => _phase = _UpdatePhase.needsPermission);
+        return;
+      }
+      final opened = await updater.install(path);
+      if (!mounted) return;
+      setState(
+        () => _phase = opened ? _UpdatePhase.installing : _UpdatePhase.failed,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _phase = _UpdatePhase.failed);
+    } finally {
+      _installBusy = false;
+    }
+  }
+
+  Future<void> _resumeAfterSettings() async {
+    if (_phase != _UpdatePhase.needsPermission) return;
+    if (await ref.read(apkUpdaterProvider).canInstall()) await _install();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = context.natiColors;
+    final festive = widget.festive ?? isFestiveSeason(DateTime.now());
+    final note = textTheme.bodySmall?.copyWith(color: colors.textSecondary);
+
+    if (_phase == _UpdatePhase.offer) {
+      return _UpdateOffer(
+        release: widget.release,
+        lead: widget.lead,
+        onUpdate: _download,
+        onLater: widget.onLater,
+      );
+    }
+
+    final children = <Widget>[
+      UpdateProgressScene(progress: _progress, festive: festive),
+      const SizedBox(height: NatiSpacing.sm),
+    ];
+
+    switch (_phase) {
+      case _UpdatePhase.downloading:
+        final done = _path != null;
+        children.addAll([
+          Text(
+            done
+                ? 'Download complete'
+                : 'Downloading Geez Bid ${widget.release.version}',
+            style: textTheme.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            done
+                ? 'Opening the installer…'
+                : _total > 0
+                ? '${_mb(_received)} of ${_mb(_total)} MB'
+                : '${_mb(_received)} MB',
+            style: note,
+            textAlign: TextAlign.center,
+          ),
+          if (!done) ...[
+            const SizedBox(height: NatiSpacing.sm),
+            NatiButton(
+              label: 'Cancel',
+              variant: NatiButtonVariant.ghost,
+              onPressed: () => _cancel?.cancel('member'),
+            ),
+          ],
+        ]);
+      case _UpdatePhase.needsPermission:
+        children.addAll([
+          Text(
+            'One more step',
+            style: textTheme.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Android asks you to allow Geez Bid to install its updates. '
+            'Turn on "Allow from this source", then come back here.',
+            style: note,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: NatiSpacing.sm),
+          NatiButton(
+            label: 'Open settings',
+            icon: LucideIcons.settings,
+            onPressed: () => ref.read(apkUpdaterProvider).openInstallSettings(),
+          ),
+        ]);
+      case _UpdatePhase.installing:
+        children.addAll([
+          Text(
+            'Ready to install',
+            style: textTheme.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Tap Update in the window that opened. Your games, tickets and '
+            'wallet stay as they are.',
+            style: note,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: NatiSpacing.sm),
+          NatiButton(
+            label: 'Install update',
+            icon: LucideIcons.packageCheck,
+            onPressed: _install,
+          ),
+        ]);
+      case _UpdatePhase.failed:
+        children.addAll([
+          Text(
+            "The download didn't finish",
+            style: textTheme.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Check your connection and try again.',
+            style: note,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: NatiSpacing.sm),
+          NatiButton(
+            label: 'Try again',
+            icon: LucideIcons.rotateCw,
+            onPressed: _download,
+          ),
+          const SizedBox(height: NatiSpacing.xs),
+          NatiButton(
+            label: 'Download in the browser',
+            variant: NatiButtonVariant.ghost,
+            onPressed: () => openUpdateDownload(widget.release),
+          ),
+        ]);
+      case _UpdatePhase.offer:
+        break;
+    }
+
+    if (festive) {
+      children.addAll([
+        const SizedBox(height: NatiSpacing.sm),
+        Text(
+          'Merry Christmas · መልካም ገና',
+          style: textTheme.labelMedium?.copyWith(color: colors.textTertiary),
+          textAlign: TextAlign.center,
+        ),
+      ]);
+    }
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+}
+
+String _mb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
+
+class _UpdateOffer extends StatelessWidget {
+  const _UpdateOffer({
     required this.release,
     required this.onUpdate,
     this.onLater,
     this.lead,
   });
-
   final AppRelease release;
   final VoidCallback onUpdate;
   final VoidCallback? onLater;
@@ -290,8 +572,8 @@ class _UpdateBody extends StatelessWidget {
           const SizedBox(height: NatiSpacing.xs),
         ],
         Text(
-          'Your games, tickets and wallet stay as they are. After the download, '
-          'open the file and tap Update.',
+          'Your games, tickets and wallet stay as they are. The update '
+          'downloads here in the app, then Android asks you to install it.',
           style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: NatiSpacing.md),
